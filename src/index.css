@@ -1,0 +1,554 @@
+@import '@fontsource/amiri/400.css';
+@import '@fontsource/amiri/700.css';
+@import '@fontsource/amiri-quran/400.css';
+@import '@fontsource/rubik/300.css';
+@import '@fontsource/rubik/400.css';
+@import '@fontsource/rubik/500.css';
+@import '@fontsource/rubik/600.css';
+@import '@fontsource/rubik/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Islamic Green & Gold Theme */
+    --background: 45 30% 97%;
+    --foreground: 30 10% 15%;
+
+    --card: 45 40% 99%;
+    --card-foreground: 30 10% 15%;
+
+    --popover: 45 40% 99%;
+    --popover-foreground: 30 10% 15%;
+
+    /* Emerald Green - Primary */
+    --primary: 160 84% 22%;
+    --primary-foreground: 45 30% 97%;
+
+    /* Warm Gold - Secondary */
+    --secondary: 38 92% 50%;
+    --secondary-foreground: 30 10% 15%;
+
+    /* Cream - Muted */
+    --muted: 45 30% 92%;
+    --muted-foreground: 30 10% 40%;
+
+    /* Sage Green - Accent */
+    --accent: 158 40% 90%;
+    --accent-foreground: 160 84% 22%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 38 30% 85%;
+    --input: 38 30% 85%;
+    --ring: 160 84% 22%;
+
+    --radius: 1rem;
+
+    /* Design system: radii + layered, soft elevation */
+    --radius-card: 1.5rem;
+    --shadow-color: 160 50% 12%;
+    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 2px 6px -2px hsl(var(--shadow-color) / 0.08);
+    --shadow-md: 0 2px 4px hsl(var(--shadow-color) / 0.05), 0 8px 20px -6px hsl(var(--shadow-color) / 0.14);
+    --shadow-lg: 0 4px 8px hsl(var(--shadow-color) / 0.06), 0 16px 40px -10px hsl(var(--shadow-color) / 0.22);
+
+    /* Custom Islamic Colors */
+    --gold: 38 92% 50%;
+    --gold-light: 45 80% 75%;
+    --gold-glow: 38 92% 50%;
+    --emerald: 160 84% 22%;
+    --emerald-light: 158 60% 40%;
+    --cream: 45 40% 96%;
+    --cream-dark: 45 30% 90%;
+    --verse-highlight: 45 80% 85%;
+
+    /* Sidebar */
+    --sidebar-background: 45 40% 98%;
+    --sidebar-foreground: 30 10% 20%;
+    --sidebar-primary: 160 84% 22%;
+    --sidebar-primary-foreground: 45 30% 97%;
+    --sidebar-accent: 158 40% 92%;
+    --sidebar-accent-foreground: 160 84% 22%;
+    --sidebar-border: 38 30% 88%;
+    --sidebar-ring: 160 84% 22%;
+  }
+
+  .dark {
+    --shadow-color: 0 0% 0%;
+    --background: 220 20% 10%;
+    --foreground: 45 30% 92%;
+
+    --card: 220 20% 13%;
+    --card-foreground: 45 30% 92%;
+
+    --popover: 220 20% 13%;
+    --popover-foreground: 45 30% 92%;
+
+    --primary: 158 64% 42%;
+    --primary-foreground: 220 20% 10%;
+
+    --secondary: 38 75% 45%;
+    --secondary-foreground: 220 20% 10%;
+
+    --muted: 220 15% 18%;
+    --muted-foreground: 45 20% 65%;
+
+    --accent: 220 15% 20%;
+    --accent-foreground: 158 64% 52%;
+
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 15% 20%;
+    --input: 220 15% 20%;
+    --ring: 158 64% 42%;
+
+    /* Custom Dark Mode Colors */
+    --gold: 38 75% 50%;
+    --gold-light: 45 60% 40%;
+    --gold-glow: 38 80% 55%;
+    --emerald: 158 64% 42%;
+    --emerald-light: 158 50% 50%;
+    --cream: 220 20% 15%;
+    --cream-dark: 220 20% 12%;
+    --verse-highlight: 220 30% 22%;
+
+    --sidebar-background: 220 20% 12%;
+    --sidebar-foreground: 45 30% 90%;
+    --sidebar-primary: 158 64% 45%;
+    --sidebar-primary-foreground: 220 20% 10%;
+    --sidebar-accent: 220 15% 18%;
+    --sidebar-accent-foreground: 158 64% 52%;
+    --sidebar-border: 220 15% 18%;
+    --sidebar-ring: 158 64% 42%;
+  }
+}
+
+/* ---------- Colour themes ----------
+   Each theme sets three hues: --h (primary), --h2 (warm accent / gold slot), --h3 (gradient partner).
+   The shared formulas below build the full light and dark palettes from them. 'emerald' uses the defaults above. */
+@layer base {
+  :root[data-theme='ocean']    { --h: 205; --h2: 175; --h3: 185; }
+  :root[data-theme='royal']    { --h: 270; --h2: 320; --h3: 290; }
+  :root[data-theme='sunset']   { --h: 18;  --h2: 42;  --h3: 350; }
+  :root[data-theme='rose']     { --h: 340; --h2: 20;  --h3: 355; }
+  :root[data-theme='midnight'] { --h: 232; --h2: 200; --h3: 250; }
+
+  :root[data-theme]:not([data-theme='emerald']) {
+    --background: var(--h) 40% 97%;
+    --foreground: var(--h) 30% 12%;
+    --card: var(--h) 50% 99%;
+    --card-foreground: var(--h) 30% 12%;
+    --popover: var(--h) 50% 99%;
+    --popover-foreground: var(--h) 30% 12%;
+    --primary: var(--h) 70% 36%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: var(--h2) 90% 55%;
+    --secondary-foreground: var(--h) 40% 12%;
+    --muted: var(--h) 30% 93%;
+    --muted-foreground: var(--h) 12% 38%;
+    --accent: var(--h) 60% 92%;
+    --accent-foreground: var(--h) 70% 28%;
+    --border: var(--h) 25% 87%;
+    --input: var(--h) 25% 87%;
+    --ring: var(--h) 70% 36%;
+    --gold: var(--h2) 90% 52%;
+    --gold-light: var(--h2) 85% 78%;
+    --emerald: var(--h) 70% 36%;
+    --emerald-light: var(--h3) 70% 50%;
+    --cream: var(--h) 45% 96%;
+    --cream-dark: var(--h) 30% 91%;
+    --verse-highlight: var(--h2) 80% 88%;
+    --sidebar-background: var(--h) 40% 98%;
+    --sidebar-primary: var(--h) 70% 36%;
+    --sidebar-accent: var(--h) 50% 92%;
+    --sidebar-accent-foreground: var(--h) 70% 28%;
+    --sidebar-border: var(--h) 25% 88%;
+    --sidebar-ring: var(--h) 70% 36%;
+  }
+
+  :root.dark[data-theme]:not([data-theme='emerald']) {
+    --background: var(--h) 30% 8%;
+    --foreground: var(--h) 30% 94%;
+    --card: var(--h) 28% 12%;
+    --card-foreground: var(--h) 30% 94%;
+    --popover: var(--h) 28% 12%;
+    --popover-foreground: var(--h) 30% 94%;
+    --primary: var(--h) 75% 60%;
+    --primary-foreground: var(--h) 40% 8%;
+    --secondary: var(--h2) 80% 55%;
+    --secondary-foreground: var(--h) 40% 8%;
+    --muted: var(--h) 22% 17%;
+    --muted-foreground: var(--h) 15% 68%;
+    --accent: var(--h) 25% 20%;
+    --accent-foreground: var(--h) 80% 72%;
+    --border: var(--h) 22% 20%;
+    --input: var(--h) 22% 20%;
+    --ring: var(--h) 75% 60%;
+    --gold: var(--h2) 85% 58%;
+    --gold-light: var(--h2) 60% 40%;
+    --emerald: var(--h) 75% 60%;
+    --emerald-light: var(--h3) 70% 55%;
+    --cream: var(--h) 28% 14%;
+    --cream-dark: var(--h) 30% 11%;
+    --verse-highlight: var(--h) 35% 22%;
+    --sidebar-background: var(--h) 28% 11%;
+    --sidebar-primary: var(--h) 75% 60%;
+    --sidebar-accent: var(--h) 25% 18%;
+    --sidebar-accent-foreground: var(--h) 80% 72%;
+    --sidebar-border: var(--h) 22% 18%;
+    --sidebar-ring: var(--h) 75% 60%;
+  }
+}
+
+/* ---------- Appearance modes (stack on top of any colour theme) ---------- */
+@layer base {
+  /* AMOLED: true black with dark-grey surfaces; applied together with .dark */
+  :root.dark[data-mode='amoled'][data-theme][data-theme] {
+    --background: 0 0% 0%;
+    --card: 0 0% 6%;
+    --popover: 0 0% 6%;
+    --muted: 0 0% 10%;
+    --accent: 0 0% 11%;
+    --border: 0 0% 14%;
+    --input: 0 0% 14%;
+    --cream: 0 0% 7%;
+    --cream-dark: 0 0% 4%;
+    --sidebar-background: 0 0% 3%;
+    --sidebar-border: 0 0% 12%;
+  }
+
+  /* Sepia / Paper: warm reading palette (light only) */
+  :root[data-mode='sepia'][data-theme][data-theme] {
+    --background: 38 45% 91%;
+    --foreground: 28 35% 16%;
+    --card: 40 55% 95%;
+    --card-foreground: 28 35% 16%;
+    --popover: 40 55% 95%;
+    --popover-foreground: 28 35% 16%;
+    --muted: 36 35% 86%;
+    --muted-foreground: 28 20% 36%;
+    --accent: 36 45% 84%;
+    --border: 34 30% 78%;
+    --input: 34 30% 78%;
+    --cream: 40 50% 93%;
+    --cream-dark: 36 38% 86%;
+    --verse-highlight: 40 80% 82%;
+    --shadow-color: 28 50% 20%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-rubik antialiased;
+    /* Safe area support for iOS devices */
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Safe area bottom padding utility */
+  .safe-area-pb {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@layer components {
+  /* Arabic Text Styling */
+  .arabic-text {
+    @apply font-quran text-right leading-loose tracking-wide;
+    direction: rtl;
+  }
+
+  .arabic-large {
+    @apply arabic-text text-2xl md:text-3xl lg:text-4xl;
+  }
+
+  .arabic-medium {
+    @apply arabic-text text-xl md:text-2xl;
+  }
+
+  /* Islamic Pattern Background */
+  .islamic-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23047857' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  /* Glow Effects */
+  .gold-glow {
+    box-shadow: 0 0 30px -5px hsl(var(--gold) / 0.3);
+  }
+
+  .emerald-glow {
+    box-shadow: 0 0 40px -5px hsl(var(--emerald) / 0.25);
+  }
+
+  /* Gradient Backgrounds */
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--emerald-light)) 100%);
+  }
+
+  .gradient-hero {
+    background:
+      radial-gradient(120% 120% at 100% 0%, hsl(var(--gold) / 0.55) 0%, transparent 55%),
+      linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--emerald-light)) 100%);
+  }
+
+  .glass-nav {
+    background: hsl(var(--card) / 0.82);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  }
+
+  /* ---------- Design system: surfaces ---------- */
+  .surface {
+    @apply bg-card border border-border/70;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-md);
+  }
+
+  .glass-card {
+    background: linear-gradient(135deg, hsl(var(--card) / 0.78), hsl(var(--card) / 0.55));
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    border: 1px solid hsl(0 0% 100% / 0.28);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-md), inset 0 1px 0 hsl(0 0% 100% / 0.35);
+  }
+  .dark .glass-card {
+    border-color: hsl(0 0% 100% / 0.08);
+    box-shadow: var(--shadow-md), inset 0 1px 0 hsl(0 0% 100% / 0.06);
+  }
+
+  /* Subtle gradient border (primary -> gold) */
+  .gradient-border {
+    position: relative;
+    border-radius: var(--radius-card);
+    background: hsl(var(--card));
+    box-shadow: var(--shadow-md);
+  }
+  .gradient-border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1.25px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, hsl(var(--primary) / 0.65), hsl(var(--gold) / 0.55), hsl(var(--emerald-light) / 0.4));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Ambient page backdrop: faint theme-coloured glow at the top */
+  .page-backdrop {
+    background:
+      radial-gradient(60% 40% at 15% 0%, hsl(var(--primary) / 0.12), transparent 70%),
+      radial-gradient(50% 35% at 100% 10%, hsl(var(--gold) / 0.10), transparent 70%),
+      hsl(var(--background));
+  }
+
+  /* ---------- Type scale ---------- */
+  .text-display { @apply text-3xl font-bold tracking-tight; }
+  .text-title { @apply text-xl font-semibold tracking-tight; }
+  .text-label { @apply text-xs font-medium uppercase tracking-wider text-muted-foreground; }
+
+  /* ---------- Quran reader ---------- */
+  .quran-text {
+    font-family: 'Amiri Quran', 'Amiri', serif;
+    direction: rtl;
+    text-align: right;
+    font-size: calc(var(--reader-size, 1.75) * 1rem);
+    line-height: var(--reader-leading, 2.4);
+  }
+  /* Tajweed colour groups (mid-tone so they read on light, dark, AMOLED and sepia) */
+  .tj-madd { color: #e0752b; }
+  .tj-ghunnah { color: #1fa37a; }
+  .tj-idgham { color: #3b82f6; }
+  .tj-iqlab { color: #8b5cf6; }
+  .tj-qalqalah { color: #db2777; }
+  .tj-silent { color: #94a3b8; }
+  .mushaf-page {
+    background:
+      linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
+      linear-gradient(135deg, hsl(var(--gold) / 0.7), hsl(var(--primary) / 0.5)) border-box;
+    border: 2px solid transparent;
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-lg);
+  }
+  .verse-ornament {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.9em;
+    height: 1.9em;
+    margin: 0 0.25em;
+    padding: 0 0.3em;
+    border-radius: 999px;
+    border: 1.5px solid hsl(var(--gold) / 0.8);
+    color: hsl(var(--gold));
+    font-family: 'Rubik', sans-serif;
+    font-size: 0.42em;
+    font-weight: 600;
+    line-height: 1;
+    vertical-align: middle;
+  }
+
+  .ring-glow { filter: drop-shadow(0 0 8px hsl(var(--gold) / 0.55)); }
+
+  .gradient-gold {
+    background: linear-gradient(135deg, hsl(var(--gold)) 0%, hsl(var(--gold-light)) 100%);
+  }
+
+  .gradient-card {
+    background: linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--cream-dark)) 100%);
+  }
+
+  /* Verse Highlight Animation */
+  .verse-active {
+    @apply bg-verse-highlight rounded-lg transition-all duration-500;
+    animation: pulse-gentle 2s ease-in-out infinite;
+  }
+
+  /* Tasbeeh Counter Styles */
+  .tasbeeh-button {
+    @apply relative overflow-hidden rounded-full transition-all duration-200;
+    background: radial-gradient(circle at 30% 30%, hsl(var(--primary)) 0%, hsl(var(--emerald)) 100%);
+  }
+
+  .tasbeeh-button:active {
+    transform: scale(0.95);
+  }
+
+  .tasbeeh-ripple {
+    animation: ripple 0.6s ease-out forwards;
+  }
+
+  /* Card Hover Effects */
+  .card-hover {
+    @apply transition-all duration-300 ease-out;
+  }
+
+  .card-hover:hover {
+    @apply shadow-lg -translate-y-1;
+  }
+
+  /* Navigation Active State */
+  .nav-active {
+    @apply text-primary bg-accent;
+  }
+
+  /* Scrollbar Styling */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-muted rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-primary/30 rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary/50;
+  }
+}
+
+@layer utilities {
+  /* Background Colors */
+  .bg-verse-highlight {
+    background-color: hsl(var(--verse-highlight));
+  }
+
+  .bg-cream {
+    background-color: hsl(var(--cream));
+  }
+
+  .bg-cream-dark {
+    background-color: hsl(var(--cream-dark));
+  }
+
+  /* Text Colors */
+  .text-gold {
+    color: hsl(var(--gold));
+  }
+
+  .text-emerald {
+    color: hsl(var(--emerald));
+  }
+
+  /* Border Colors */
+  .border-gold {
+    border-color: hsl(var(--gold));
+  }
+
+  .border-emerald {
+    border-color: hsl(var(--emerald));
+  }
+}
+
+/* Keyframe Animations */
+@keyframes pulse-gentle {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes ripple {
+  0% {
+    transform: scale(0);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--gold) / 0) 0%,
+    hsl(var(--gold) / 0.3) 50%,
+    hsl(var(--gold) / 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s ease-in-out infinite;
+}
