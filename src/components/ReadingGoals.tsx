@@ -18,7 +18,8 @@ export function ReadingGoals({ settings, onUpdateSettings }: ReadingGoalsProps) 
   const dailyPageGoal = settings.dailyPageGoal ?? 1;
   
   // Calculate today's progress
-  const today = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const todayProgress = settings.dailyReadingProgress?.[today] ?? { verses: 0, pages: 0 };
   
   const verseProgress = Math.min((todayProgress.verses / dailyVerseGoal) * 100, 100);
@@ -96,7 +97,7 @@ export function ReadingGoals({ settings, onUpdateSettings }: ReadingGoalsProps) 
           {/* Verse Goal */}
           <div className={cn(
             "p-4 rounded-xl border",
-            isVerseGoalMet ? "border-green-500/50 bg-green-500/10" : "border-border bg-card"
+            isVerseGoalMet ? "border-primary/50 bg-primary/10" : "border-border bg-card"
           )}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
@@ -108,7 +109,7 @@ export function ReadingGoals({ settings, onUpdateSettings }: ReadingGoalsProps) 
                   {todayProgress.verses} / {dailyVerseGoal}
                 </span>
                 {isVerseGoalMet && (
-                  <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
+                  <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
                     <Check className="w-3 h-3 text-white" />
                   </div>
                 )}
@@ -120,7 +121,7 @@ export function ReadingGoals({ settings, onUpdateSettings }: ReadingGoalsProps) 
           {/* Page Goal */}
           <div className={cn(
             "p-4 rounded-xl border",
-            isPageGoalMet ? "border-green-500/50 bg-green-500/10" : "border-border bg-card"
+            isPageGoalMet ? "border-primary/50 bg-primary/10" : "border-border bg-card"
           )}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
@@ -132,7 +133,7 @@ export function ReadingGoals({ settings, onUpdateSettings }: ReadingGoalsProps) 
                   {todayProgress.pages.toFixed(1)} / {dailyPageGoal}
                 </span>
                 {isPageGoalMet && (
-                  <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
+                  <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
                     <Check className="w-3 h-3 text-white" />
                   </div>
                 )}
@@ -144,7 +145,7 @@ export function ReadingGoals({ settings, onUpdateSettings }: ReadingGoalsProps) 
           {/* Streak Display */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
             <div className="flex items-center gap-2">
-              <Flame className="w-5 h-5 text-orange-500" />
+              <Flame className="w-5 h-5 text-[hsl(var(--gold))]" />
               <span className="text-sm font-medium text-foreground">Current Streak</span>
             </div>
             <div className="flex items-center gap-1">

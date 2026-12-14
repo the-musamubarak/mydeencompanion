@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Book, Sun, Moon, Clock, Compass, Bookmark, Bell, ChevronRight, Check, X } from 'lucide-react';
+import { Bell, ChevronRight, Check, Heart, X } from 'lucide-react';
+import { QuranIcon, SunriseIcon, PrayerIcon, QiblaIcon, CalendarCrescentIcon } from '@/components/icons/IslamicIcons';
 import { Button } from '@/components/ui/button';
 import { requestNotificationPermission } from '@/services/notificationService';
 
@@ -13,40 +14,46 @@ interface TutorialStep {
 
 const tutorialSteps: TutorialStep[] = [
   {
-    icon: Book,
+    icon: QuranIcon,
     title: 'Read Holy Quran',
-    description: 'Access all 114 surahs with Arabic text, translations, and audio recitation. Track your progress and continue from where you left off.',
-    gradient: 'from-emerald-500 to-emerald-700',
+    description: 'Read all 114 surahs with Arabic text, transliteration, translations, tajweed colors, and synchronized audio recitation.',
+    gradient: 'from-primary to-primary/75',
   },
   {
-    icon: Sun,
+    icon: SunriseIcon,
     title: 'Morning & Evening Azkar',
-    description: 'Complete your daily remembrance with guided dhikr. Counters reset automatically at the appropriate times.',
-    gradient: 'from-amber-500 to-orange-600',
+    description: 'Complete morning and evening remembrance with guided dhikr. Counters reset automatically at the start of each day.',
+    gradient: 'from-primary to-primary/75',
   },
   {
-    icon: Clock,
+    icon: PrayerIcon,
     title: 'Prayer Times',
     description: 'Get accurate prayer times based on your location. Never miss a salah with timely reminders.',
-    gradient: 'from-violet-500 to-purple-700',
+    gradient: 'from-primary to-primary/75',
   },
   {
-    icon: Compass,
+    icon: QiblaIcon,
     title: 'Find Qibla',
     description: 'Use your device compass to find the direction of the Kaaba from anywhere in the world.',
-    gradient: 'from-teal-500 to-cyan-700',
+    gradient: 'from-primary to-primary/75',
   },
   {
-    icon: Bookmark,
+    icon: CalendarCrescentIcon,
     title: 'Track Your Progress',
-    description: 'Build daily reading streaks, bookmark your favorite verses, and monitor your spiritual journey.',
-    gradient: 'from-primary to-emerald-light',
+    description: 'Build daily reading streaks, track verse and page goals, bookmark verses, and monitor your spiritual journey.',
+    gradient: 'from-primary to-primary/75',
+  },
+  {
+    icon: Heart,
+    title: 'Save Your Favorites',
+    description: 'Favorite surahs and hadiths, then find them quickly in the Favorites page whenever you need them.',
+    gradient: 'from-primary to-primary/75',
   },
   {
     icon: Bell,
     title: 'Enable Notifications',
     description: 'Get reminded for Quran reading and azkar times. Stay consistent in your worship.',
-    gradient: 'from-rose-500 to-pink-600',
+    gradient: 'from-primary to-primary/75',
   },
 ];
 
@@ -128,7 +135,7 @@ export function AppTutorial({ onComplete }: AppTutorialProps) {
               transition={{ type: 'spring', delay: 0.2 }}
               className={`w-24 h-24 mx-auto rounded-3xl bg-gradient-to-br ${step.gradient} flex items-center justify-center mb-8 shadow-2xl`}
             >
-              <step.icon className="w-12 h-12 text-primary-foreground" />
+              <step.icon className="w-12 h-12 text-primary-foreground" strokeWidth={1.5} />
             </motion.div>
 
             {/* Title */}

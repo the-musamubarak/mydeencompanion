@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, ChevronRight, Star, BookOpen, Layers } from 'lucide-react';
+import { Search, ChevronRight, Star, BookOpen, Layers, Heart } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { surahList } from '@/services/quranService';
@@ -36,12 +36,19 @@ export function QuranListPage({ settings, onUpdateSettings }: QuranListPageProps
         <div className="p-4">
           <div className="flex items-center justify-between mb-4">
             <h1 className="text-2xl font-bold text-foreground">القرآن الكريم</h1>
-            <Link to="/juz">
-              <Button variant="outline" size="sm" className="gap-2">
-                <Layers className="w-4 h-4" />
-                Browse by Juz
-              </Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link to="/favorites" aria-label="Open favorites">
+                <Button variant="outline" size="icon" className="h-9 w-9 text-destructive">
+                  <Heart className="w-4 h-4" />
+                </Button>
+              </Link>
+              <Link to="/juz">
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Layers className="w-4 h-4" />
+                  Browse by Juz
+                </Button>
+              </Link>
+            </div>
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
@@ -59,7 +66,7 @@ export function QuranListPage({ settings, onUpdateSettings }: QuranListPageProps
       {/* Reading Goals Section */}
       {!searchQuery && (
         <div className="p-4 pb-0">
-          <div className="p-4 rounded-xl bg-card border border-border">
+          <div className="p-4 rounded-2xl bg-card border border-border/70 shadow-card">
             <ReadingGoals settings={settings} onUpdateSettings={onUpdateSettings} />
           </div>
         </div>
@@ -99,7 +106,7 @@ export function QuranListPage({ settings, onUpdateSettings }: QuranListPageProps
             >
               <Link
                 to={`/quran/${surah.id}`}
-                className="flex items-center justify-between p-4 rounded-xl bg-card border border-border card-hover"
+                className="flex items-center justify-between p-4 rounded-2xl bg-card border border-border/70 shadow-card card-hover"
               >
                 <div className="flex items-center gap-4">
                   <div className="relative">

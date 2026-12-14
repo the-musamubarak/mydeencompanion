@@ -20,7 +20,7 @@ export const morningAzkar: AzkarCategory = {
   id: 'morning',
   name: 'Morning Azkar',
   arabicName: 'أذكار الصباح',
-  icon: '🌅',
+  icon: 'sunrise',
   azkar: [
     {
       id: 1,
@@ -220,7 +220,7 @@ export const eveningAzkar: AzkarCategory = {
   id: 'evening',
   name: 'Evening Azkar',
   arabicName: 'أذكار المساء',
-  icon: '🌙',
+  icon: 'crescent',
   azkar: [
     {
       id: 1,

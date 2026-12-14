@@ -1,11 +1,11 @@
 @import '@fontsource/amiri/400.css';
 @import '@fontsource/amiri/700.css';
 @import '@fontsource/amiri-quran/400.css';
-@import '@fontsource/rubik/300.css';
-@import '@fontsource/rubik/400.css';
-@import '@fontsource/rubik/500.css';
-@import '@fontsource/rubik/600.css';
-@import '@fontsource/rubik/700.css';
+@import '@fontsource/dm-sans/400.css';
+@import '@fontsource/dm-sans/500.css';
+@import '@fontsource/dm-sans/600.css';
+@import '@fontsource/dm-sans/700.css';
+@import '@fontsource/dm-serif-display/400.css';
 
 @tailwind base;
 @tailwind components;
@@ -204,6 +204,104 @@
   }
 }
 
+/* ---------- Sage & Gold ----------
+   Calm sage on warm cream with antique gold kept for ornament. Explicit values (not hue-derived) because the palette is
+   deliberately desaturated. Selectors are stacked so they beat the generic hue blocks above; the appearance modes below
+   (AMOLED, sepia) still win over them. */
+@layer base {
+  :root[data-theme='sage'] { --h: 129; --h2: 36; --h3: 140; }
+
+  :root[data-theme='sage'][data-theme][data-theme] {
+    --background: 48 56% 98%;
+    --foreground: 140 14% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 140 14% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 140 14% 13%;
+    --primary: 129 13% 42%;            /* sage 600: white text on it is about 4.9:1 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 36 36% 52%;
+    --secondary-foreground: 140 14% 13%;
+    --muted: 48 22% 93%;
+    --muted-foreground: 140 8% 36%;
+    --accent: 129 16% 91%;
+    --accent-foreground: 129 14% 28%;
+    --border: 48 17% 86%;
+    --input: 48 17% 86%;
+    --ring: 129 13% 42%;
+    --shadow-color: 140 20% 14%;
+    --gold: 36 36% 52%;                /* ornament only: about 3:1 on cream */
+    --gold-light: 40 48% 78%;
+    --emerald: 129 13% 42%;
+    --emerald-light: 130 14% 56%;
+    --cream: 48 45% 97%;
+    --cream-dark: 47 24% 92%;
+    --verse-highlight: 130 22% 88%;
+    --sidebar-background: 48 45% 98%;
+    --sidebar-foreground: 140 14% 20%;
+    --sidebar-primary: 129 13% 42%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 129 16% 92%;
+    --sidebar-accent-foreground: 129 14% 28%;
+    --sidebar-border: 48 17% 88%;
+    --sidebar-ring: 129 13% 42%;
+  }
+
+  /* Midnight Emerald: the dark counterpart */
+  :root.dark[data-theme='sage'][data-theme][data-theme] {
+    --background: 150 20% 6%;
+    --foreground: 48 25% 93%;
+    --card: 150 16% 10%;
+    --card-foreground: 48 25% 93%;
+    --popover: 150 16% 10%;
+    --popover-foreground: 48 25% 93%;
+    --primary: 130 24% 62%;
+    --primary-foreground: 150 24% 8%;
+    --secondary: 38 46% 60%;
+    --secondary-foreground: 150 24% 8%;
+    --muted: 150 12% 15%;
+    --muted-foreground: 140 10% 66%;
+    --accent: 150 14% 18%;
+    --accent-foreground: 130 30% 74%;
+    --border: 150 12% 19%;
+    --input: 150 12% 19%;
+    --ring: 130 24% 62%;
+    --gold: 38 46% 62%;
+    --gold-light: 38 40% 42%;
+    --hero-accent: 38 70% 20%;         /* dark gold on the light sage hero card */
+    --emerald: 130 24% 62%;
+    --emerald-light: 130 22% 52%;
+    --cream: 150 14% 12%;
+    --cream-dark: 150 18% 9%;
+    --verse-highlight: 140 20% 20%;
+    --sidebar-background: 150 16% 9%;
+    --sidebar-primary: 130 24% 62%;
+    --sidebar-accent: 150 14% 16%;
+    --sidebar-accent-foreground: 130 30% 74%;
+    --sidebar-border: 150 12% 17%;
+    --sidebar-ring: 130 24% 62%;
+  }
+}
+
+/* Midnight Emerald: the primary colour is light here, so the hero card gets a deep sage fill to keep its white text readable */
+@layer components {
+  :root.dark[data-theme='sage'][data-theme][data-theme] .gradient-hero {
+    background:
+      radial-gradient(120% 120% at 100% 0%, hsl(var(--gold) / 0.2) 0%, transparent 55%),
+      linear-gradient(135deg, hsl(135 20% 26%) 0%, hsl(145 24% 15%) 100%);
+  }
+}
+
+/* Display type: the serif is for page and surah titles only */
+@layer base {
+  h1, h2 {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-weight: 400;
+    font-synthesis: none; /* the serif has one weight; do not fake a bold */
+    letter-spacing: -0.01em;
+  }
+}
+
 /* ---------- Appearance modes (stack on top of any colour theme) ---------- */
 @layer base {
   /* AMOLED: true black with dark-grey surfaces; applied together with .dark */
@@ -246,12 +344,31 @@
     @apply border-border;
   }
 
+  :focus-visible {
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
+  }
+
   body {
-    @apply bg-background text-foreground font-rubik antialiased;
+    @apply bg-background text-foreground font-sans antialiased;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     /* Safe area support for iOS devices */
     padding-top: env(safe-area-inset-top);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
+  }
+
+  button, [role="button"], a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:active, [role="button"]:active {
+    transform: scale(0.98);
   }
 
   html {
@@ -265,6 +382,21 @@
 }
 
 @layer components {
+  .app-shell {
+    width: 100%;
+    max-width: 56rem;
+    margin-inline: auto;
+    background: hsl(var(--background));
+  }
+
+  @media (min-width: 768px) {
+    .app-shell {
+      min-height: 100vh;
+      border-inline: 1px solid hsl(var(--border) / 0.55);
+      box-shadow: 0 0 48px hsl(var(--shadow-color) / 0.08);
+    }
+  }
+
   /* Arabic Text Styling */
   .arabic-text {
     @apply font-quran text-right leading-loose tracking-wide;
@@ -304,6 +436,24 @@
       linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--emerald-light)) 100%);
   }
 
+  /* Sage & Gold: keep white text on the hero and primary gradients above 4.5:1 */
+  :root[data-theme='sage'] .gradient-hero {
+    background:
+      radial-gradient(120% 120% at 100% 0%, hsl(var(--gold) / 0.3) 0%, transparent 55%),
+      linear-gradient(135deg, hsl(129 13% 34%) 0%, hsl(130 14% 42%) 100%);
+  }
+  :root[data-theme='sage'] .gradient-primary {
+    background: linear-gradient(135deg, hsl(129 13% 37%) 0%, hsl(130 14% 43%) 100%);
+  }
+  :root.dark[data-theme='sage'] .gradient-hero {
+    background:
+      radial-gradient(120% 120% at 100% 0%, hsl(var(--gold) / 0.26) 0%, transparent 55%),
+      linear-gradient(135deg, hsl(135 20% 28%) 0%, hsl(145 24% 17%) 100%);
+  }
+  :root.dark[data-theme='sage'] .gradient-primary {
+    background: linear-gradient(135deg, hsl(130 24% 62%) 0%, hsl(130 22% 54%) 100%);
+  }
+
   .glass-nav {
     background: hsl(var(--card) / 0.82);
     backdrop-filter: blur(16px) saturate(1.4);
@@ -324,6 +474,41 @@
     border: 1px solid hsl(0 0% 100% / 0.28);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-md), inset 0 1px 0 hsl(0 0% 100% / 0.35);
+  }
+
+  .premium-card {
+    background:
+      linear-gradient(145deg, hsl(var(--card) / 0.96), hsl(var(--card) / 0.82));
+    border: 1px solid hsl(var(--border) / 0.72);
+    border-radius: var(--radius-card);
+    box-shadow:
+      0 1px 2px hsl(var(--shadow-color) / 0.04),
+      0 14px 34px -18px hsl(var(--shadow-color) / 0.22),
+      inset 0 1px 0 hsl(0 0% 100% / 0.42);
+  }
+
+  .premium-section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    padding-inline: 0.125rem;
+  }
+
+  .premium-icon-shell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid hsl(var(--primary) / 0.08);
+    background: linear-gradient(145deg, hsl(var(--accent)), hsl(var(--accent) / 0.68));
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.55),
+      0 8px 18px -12px hsl(var(--primary) / 0.45);
+  }
+
+  .premium-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
   }
   .dark .glass-card {
     border-color: hsl(0 0% 100% / 0.08);
@@ -397,7 +582,7 @@
     border-radius: 999px;
     border: 1.5px solid hsl(var(--gold) / 0.8);
     color: hsl(var(--gold));
-    font-family: 'Rubik', sans-serif;
+    font-family: 'DM Sans', 'Amiri', system-ui, sans-serif;
     font-size: 0.42em;
     font-weight: 600;
     line-height: 1;

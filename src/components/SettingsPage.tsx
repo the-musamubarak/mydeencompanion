@@ -84,7 +84,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen page-backdrop pb-28">
       {/* Header */}
       <div className="p-4 pt-8 border-b border-border">
         <h1 className="text-2xl font-bold text-foreground">Settings</h1>
@@ -96,7 +96,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 rounded-full gradient-primary flex items-center justify-center">
@@ -119,10 +119,10 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
         >
           <Link 
             to="/favorites"
-            className="flex items-center justify-between p-4 rounded-xl bg-card border border-border"
+            className="flex items-center justify-between p-4 rounded-2xl bg-card border border-border/70 shadow-card"
           >
             <div className="flex items-center gap-3">
-              <Heart className="w-5 h-5 text-red-500" />
+              <Heart className="w-5 h-5 text-destructive" />
               <div>
                 <p className="font-medium text-foreground">Favorites</p>
                 <p className="text-sm text-muted-foreground">
@@ -134,12 +134,48 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           </Link>
         </motion.div>
 
+
+        {/* Hijri date adjustment */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.07 }}
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
+        >
+          <div className="mb-3">
+            <h3 className="font-semibold text-foreground">Hijri date</h3>
+            <p className="text-sm text-muted-foreground">
+              Shifts the Hijri date shown on Home and in the calendar, to match your local moon sighting.
+            </p>
+          </div>
+          <div role="group" aria-label="Hijri date adjustment" className="grid grid-cols-5 gap-2">
+            {[-2, -1, 0, 1, 2].map((d) => {
+              const on = (settings.hijriAdjustment ?? 0) === d;
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onUpdateSettings({ ...settings, hijriAdjustment: d })}
+                  className={cn(
+                    'h-11 rounded-xl border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted'
+                  )}
+                >
+                  {d > 0 ? `+${d}` : d}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">Days. 0 follows the Umm al-Qura calendar.</p>
+        </motion.div>
+
         {/* Colour Theme */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.08 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center gap-3 mb-4">
             <Palette className="w-5 h-5 text-primary" />
@@ -180,7 +216,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.09 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -273,7 +309,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center gap-3 mb-4">
             <Type className="w-5 h-5 text-muted-foreground" />
@@ -287,7 +323,11 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
               <Button
                 key={size}
                 variant={settings.fontSize === size ? 'default' : 'outline'}
-                className={settings.fontSize === size ? 'gradient-primary text-primary-foreground' : ''}
+                className={cn(
+                  'min-w-[72px] flex-1',
+                  settings.fontSize === size ? 'gradient-primary text-primary-foreground' : ''
+                )}
+                aria-pressed={settings.fontSize === size}
                 onClick={() => onUpdateSettings({ ...settings, fontSize: size, readerSize: READER_SIZE_BY_FONT[size] })}
               >
                 {size.charAt(0).toUpperCase() + size.slice(1)}
@@ -301,7 +341,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.17 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -325,7 +365,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center gap-3 mb-4">
             <Volume2 className="w-5 h-5 text-muted-foreground" />
@@ -404,7 +444,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.22 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
@@ -432,7 +472,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.23 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
@@ -480,7 +520,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.24 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
@@ -517,7 +557,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
@@ -564,7 +604,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center gap-3 mb-4">
             <Download className="w-5 h-5 text-muted-foreground" />
@@ -616,7 +656,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <div className="flex items-center gap-3 mb-4">
             <Info className="w-5 h-5 text-muted-foreground" />
@@ -647,7 +687,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
         >
           <Link 
             to="/about"
-            className="flex items-center justify-between w-full p-4 rounded-xl bg-card border border-border text-left"
+            className="flex items-center justify-between w-full p-4 rounded-2xl bg-card border border-border/70 shadow-card text-left"
           >
             <div className="flex items-center gap-3">
               <BookOpen className="w-5 h-5 text-muted-foreground" />
@@ -658,7 +698,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           
           <Link 
             to="/privacy"
-            className="flex items-center justify-between w-full p-4 rounded-xl bg-card border border-border text-left"
+            className="flex items-center justify-between w-full p-4 rounded-2xl bg-card border border-border/70 shadow-card text-left"
           >
             <div className="flex items-center gap-3">
               <Shield className="w-5 h-5 text-muted-foreground" />
@@ -669,7 +709,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           
           <Link 
             to="/terms"
-            className="flex items-center justify-between w-full p-4 rounded-xl bg-card border border-border text-left"
+            className="flex items-center justify-between w-full p-4 rounded-2xl bg-card border border-border/70 shadow-card text-left"
           >
             <div className="flex items-center gap-3">
               <FileText className="w-5 h-5 text-muted-foreground" />
@@ -702,7 +742,7 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           transition={{ delay: 0.45 }}
           className="text-center pt-6"
         >
-          <p className="text-muted-foreground text-sm">Quran & Azkar App</p>
+          <p className="text-muted-foreground text-sm">My Deen Companion</p>
           <p className="text-muted-foreground text-xs mt-1">Version 1.0.0</p>
           <p className="font-amiri text-primary mt-4 text-lg">
             بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ

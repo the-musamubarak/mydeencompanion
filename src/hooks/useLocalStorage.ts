@@ -34,7 +34,7 @@ export function useLocalStorage<T>(
   return [storedValue, setValue];
 }
 
-export type ColorTheme = 'emerald' | 'ocean' | 'royal' | 'sunset' | 'rose' | 'midnight';
+export type ColorTheme = 'sage' | 'emerald' | 'ocean' | 'royal' | 'sunset' | 'rose' | 'midnight';
 export type ThemeMode = 'auto' | 'light' | 'dark' | 'amoled' | 'sepia';
 export type ReaderLeading = 'compact' | 'normal' | 'relaxed';
 export type ReaderMode = 'verses' | 'mushaf';
@@ -101,8 +101,19 @@ export interface UserSettings {
   readerMode?: ReaderMode;
   showTranslation?: boolean;
   showTajweed?: boolean;
+  hijriAdjustment?: number; // -2..+2 days, to follow local moon sighting (default 0)
+  showArabic?: boolean; // show the Arabic text layer (default on)
+  followWords?: boolean; // highlight the word being recited while audio plays (default on)
+  reciterTiming?: Record<string, Partial<{ lead: number; tail: number; madd: number }>>; // highlight timing tuned per reciter
   // Cached location for prayer times
-  cachedLocation?: { lat: number; lng: number; name?: string };
+  cachedLocation?: {
+    lat: number;
+    lng: number;
+    name?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+  };
   // Reading goals
   dailyVerseGoal?: number;
   dailyPageGoal?: number;
@@ -142,7 +153,7 @@ export const defaultSettings: UserSettings = {
   eveningAzkarTime: '18:00',
   quranReminderEnabled: true,
   quranReminderTime: '20:00',
-  colorTheme: 'emerald',
+  colorTheme: 'sage',
 };
 
 export function useUserSettings() {

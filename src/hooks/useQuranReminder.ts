@@ -46,13 +46,13 @@ export function useQuranReminder({ settings }: UseQuranReminderProps) {
           : 'You haven\'t read Quran today - لم تقرأ القرآن اليوم';
 
         toast({
-          title: '📖 Quran Reading Time',
+          title: 'Quran Reading Time',
           description: message,
           duration: 10000,
         });
 
         if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('📖 القرآن الكريم', {
+          new Notification('القرآن الكريم', {
             body: message,
             icon: '/app-icon.png',
             tag: 'quran-reminder',

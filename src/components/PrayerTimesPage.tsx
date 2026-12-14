@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, MapPin, Bell, BellOff, Sunrise, Sun, CloudSun, Sunset, Moon, Clock, RefreshCw, MapPinOff, Loader2, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, MapPin, Bell, BellOff, Sunrise, CloudSun, Clock, RefreshCw, MapPinOff, Loader2, Volume2, VolumeX } from 'lucide-react';
+import { CrescentIcon, SunriseIcon, SunIcon, SunsetIcon } from '@/components/icons/IslamicIcons';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -15,6 +16,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Capacitor } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
 
 // Local Adhan audio files (offline)
 const ADHAN_RECITERS = {
@@ -49,7 +52,6 @@ interface PrayerTime {
   arabicName: string;
   time: string;
   icon: React.ElementType;
-  gradient: string;
 }
 
 interface CachedPrayerTimes {
@@ -67,13 +69,48 @@ interface CachedPrayerTimes {
   };
 }
 
+interface ReverseLocation {
+  city?: string;
+  state?: string;
+  country?: string;
+  name: string;
+}
+
+async function reverseGeocode(latitude: number, longitude: number): Promise<ReverseLocation | null> {
+  try {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 5000);
+    const response = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
+      { signal: controller.signal }
+    );
+    window.clearTimeout(timeoutId);
+    if (!response.ok) return null;
+    const data = await response.json();
+    const city = data.city || data.locality || data.principalSubdivision || '';
+    const state = data.principalSubdivision || data.adminName1 || '';
+    const country = data.countryName || data.countryCode || '';
+    const parts = [city, state, country].filter((part, index, all) => part && all.indexOf(part) === index);
+    return {
+      city: city || undefined,
+      state: state || undefined,
+      country: country || undefined,
+      name: parts.join(', ') || `${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E`,
+    };
+  } catch (error) {
+    console.warn('Reverse geocoding failed:', error);
+    return null;
+  }
+}
+
 // Fetch prayer times from AlAdhan API with offline fallback
 async function fetchPrayerTimes(
   latitude: number, 
   longitude: number, 
   method: string = 'MuslimWorldLeague'
 ): Promise<PrayerTime[]> {
-  const today = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const cacheKey = 'cached_prayer_times';
   
   // Check cache first
@@ -190,12 +227,12 @@ function formatPrayerTimes(times: { Fajr: string; Sunrise: string; Dhuhr: string
   };
   
   return [
-    { name: 'Fajr', arabicName: 'الفجر', time: formatTo12Hour(times.Fajr), icon: Moon, gradient: 'from-indigo-600 to-purple-700' },
-    { name: 'Sunrise', arabicName: 'الشروق', time: formatTo12Hour(times.Sunrise), icon: Sunrise, gradient: 'from-orange-400 to-amber-500' },
-    { name: 'Dhuhr', arabicName: 'الظهر', time: formatTo12Hour(times.Dhuhr), icon: Sun, gradient: 'from-yellow-400 to-orange-500' },
-    { name: 'Asr', arabicName: 'العصر', time: formatTo12Hour(times.Asr), icon: CloudSun, gradient: 'from-amber-500 to-orange-600' },
-    { name: 'Maghrib', arabicName: 'المغرب', time: formatTo12Hour(times.Maghrib), icon: Sunset, gradient: 'from-orange-500 to-red-600' },
-    { name: 'Isha', arabicName: 'العشاء', time: formatTo12Hour(times.Isha), icon: Moon, gradient: 'from-purple-600 to-indigo-800' },
+    { name: 'Fajr', arabicName: 'الفجر', time: formatTo12Hour(times.Fajr), icon: CrescentIcon },
+    { name: 'Sunrise', arabicName: 'الشروق', time: formatTo12Hour(times.Sunrise), icon: SunriseIcon },
+    { name: 'Dhuhr', arabicName: 'الظهر', time: formatTo12Hour(times.Dhuhr), icon: SunIcon },
+    { name: 'Asr', arabicName: 'العصر', time: formatTo12Hour(times.Asr), icon: CloudSun },
+    { name: 'Maghrib', arabicName: 'المغرب', time: formatTo12Hour(times.Maghrib), icon: SunsetIcon },
+    { name: 'Isha', arabicName: 'العشاء', time: formatTo12Hour(times.Isha), icon: CrescentIcon },
   ];
 }
 
@@ -231,9 +268,13 @@ type LocationStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailabl
 
 export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageProps) {
   const navigate = useNavigate();
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [locationName, setLocationName] = useState('');
-  const [locationStatus, setLocationStatus] = useState<LocationStatus>('idle');
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(
+    settings.cachedLocation ? { lat: settings.cachedLocation.lat, lng: settings.cachedLocation.lng } : null
+  );
+  const [locationName, setLocationName] = useState(settings.cachedLocation?.name || '');
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>(
+    settings.cachedLocation ? 'granted' : 'idle'
+  );
   const [prayerTimes, setPrayerTimes] = useState<PrayerTime[]>([]);
   const [nextPrayer, setNextPrayer] = useState<{ prayer: PrayerTime; remaining: string } | null>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(settings.prayerNotifications || false);
@@ -328,7 +369,91 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
   const requestLocation = useCallback(async () => {
     setLocationStatus('requesting');
     setLocationName('Getting your location...');
-    
+
+    const applyLocation = async (latitude: number, longitude: number) => {
+      setLocation({ lat: latitude, lng: longitude });
+      setLocationStatus('granted');
+      const coordinateName = `${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E`;
+      const name = settings.cachedLocation?.name || coordinateName;
+      setLocationName(name);
+      onUpdateSettings({
+        ...settings,
+        cachedLocation: { lat: latitude, lng: longitude, name },
+      });
+
+      const reverseLocation = await reverseGeocode(latitude, longitude);
+      if (reverseLocation) {
+        setLocationName(reverseLocation.name);
+        onUpdateSettings({
+          ...settings,
+          cachedLocation: {
+            lat: latitude,
+            lng: longitude,
+            name: reverseLocation.name,
+            city: reverseLocation.city,
+            state: reverseLocation.state,
+            country: reverseLocation.country,
+          },
+        });
+      }
+
+      try {
+        const times = await fetchPrayerTimes(latitude, longitude, calculationMethod);
+        setPrayerTimes(times);
+        setNextPrayer(getNextPrayer(times));
+        toast({
+          title: 'Location Updated',
+          description: 'Prayer times calculated for your location.',
+        });
+      } catch (error) {
+        console.error('Failed to calculate prayer times:', error);
+        setLocationStatus('denied');
+        setLocationName('Prayer times unavailable');
+        toast({
+          title: 'Prayer Times Error',
+          description: 'The location was found, but prayer times could not be calculated.',
+          variant: 'destructive',
+        });
+      }
+    };
+
+    if (Capacitor.isNativePlatform()) {
+      try {
+        let permission = await Geolocation.checkPermissions();
+        if (permission.location !== 'granted' && permission.location !== 'limited') {
+          permission = await Geolocation.requestPermissions();
+        }
+        if (permission.location !== 'granted' && permission.location !== 'limited') {
+          throw new Error('PERMISSION_DENIED');
+        }
+        const position = await Geolocation.getCurrentPosition({
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0,
+        });
+        await applyLocation(position.coords.latitude, position.coords.longitude);
+      } catch (error) {
+        console.error('Native location error:', error);
+        if (settings.cachedLocation) {
+          setLocationStatus('granted');
+          setLocationName(settings.cachedLocation.name);
+        } else {
+          setLocationStatus('denied');
+          setLocationName('Location not available');
+        }
+        toast({
+          title: 'Location Error',
+          description: settings.cachedLocation
+            ? 'Could not refresh location. Using your saved location.'
+            : error instanceof Error && error.message === 'PERMISSION_DENIED'
+              ? 'Location permission was denied. Enable it in app settings.'
+              : 'Could not get your location. Check GPS and try again.',
+          variant: 'destructive',
+        });
+      }
+      return;
+    }
+
     if (!navigator.geolocation) {
       setLocationStatus('unavailable');
       setLocationName('Geolocation not supported');
@@ -343,29 +468,9 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-        setLocation({ lat: latitude, lng: longitude });
-        setLocationStatus('granted');
-        setLocationName(`${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E`);
-        
-        // Cache location for Adhan notifications
-        onUpdateSettings({ 
-          ...settings, 
-          cachedLocation: { lat: latitude, lng: longitude, name: `${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E` } 
-        });
-        
-        const times = await fetchPrayerTimes(latitude, longitude, calculationMethod);
-        setPrayerTimes(times);
-        setNextPrayer(getNextPrayer(times));
-        
-        toast({ 
-          title: 'Location Updated', 
-          description: 'Prayer times calculated for your location.' 
-        });
+        await applyLocation(latitude, longitude);
       },
       (error) => {
-        setLocationStatus('denied');
-        setLocation(null);
-        
         let errorMessage = 'Unable to get your location.';
         if (error.code === error.PERMISSION_DENIED) {
           errorMessage = 'Location permission was denied. Please allow location access.';
@@ -375,10 +480,19 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
           errorMessage = 'Location request timed out.';
         }
         
-        setLocationName('Location not available');
+        if (settings.cachedLocation) {
+          setLocationStatus('granted');
+          setLocationName(settings.cachedLocation.name);
+        } else {
+          setLocationStatus('denied');
+          setLocation(null);
+          setLocationName('Location not available');
+        }
         toast({ 
           title: 'Location Error', 
-          description: errorMessage,
+          description: settings.cachedLocation
+            ? `${errorMessage} Using your saved location.`
+            : errorMessage,
           variant: 'destructive'
         });
       },
@@ -394,6 +508,21 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
   useEffect(() => {
     requestLocation();
   }, [requestLocation]);
+
+  // Calculate immediately from the saved location while a fresh fix is requested.
+  useEffect(() => {
+    if (!settings.cachedLocation) return;
+    fetchPrayerTimes(
+      settings.cachedLocation.lat,
+      settings.cachedLocation.lng,
+      calculationMethod
+    ).then((times) => {
+      setPrayerTimes(times);
+      setNextPrayer(getNextPrayer(times));
+    }).catch((error) => {
+      console.error('Saved-location calculation failed:', error);
+    });
+  }, [settings.cachedLocation?.lat, settings.cachedLocation?.lng, calculationMethod]);
   
   // Update remaining time every minute
   useEffect(() => {
@@ -540,7 +669,7 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`p-6 rounded-2xl bg-gradient-to-br ${nextPrayer.prayer.gradient} text-white`}
+            className={`p-6 rounded-3xl bg-primary text-primary-foreground shadow-elevated`}
           >
             <div className="flex items-center justify-between">
               <div>
@@ -606,8 +735,8 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
                 {prayersWithAdhan.map((prayer) => (
                   <div key={prayer.name} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
                     <div className="flex items-center gap-2">
-                      <div className={`w-6 h-6 rounded-full bg-gradient-to-br ${prayer.gradient} flex items-center justify-center`}>
-                        <prayer.icon className="w-3 h-3 text-white" />
+                      <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                        <prayer.icon className="w-4 h-4" />
                       </div>
                       <span className="text-sm text-foreground">{prayer.name}</span>
                     </div>
@@ -667,8 +796,8 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${prayer.gradient} flex items-center justify-center`}>
-                    <prayer.icon className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                    <prayer.icon className="w-6 h-6" />
                   </div>
                   <div>
                     <p className="font-medium text-foreground">{prayer.name}</p>

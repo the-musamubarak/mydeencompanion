@@ -44,7 +44,7 @@ export function JuzListPage({ settings }: JuzListPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen page-backdrop pb-28">
       {/* Header */}
       <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="p-4">
@@ -83,7 +83,7 @@ export function JuzListPage({ settings }: JuzListPageProps) {
             >
               <Link
                 to={`/quran/${juz.startSurah}`}
-                className="block p-4 rounded-xl bg-card border border-border card-hover"
+                className="block p-4 rounded-2xl bg-card border border-border/70 shadow-card card-hover"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-4">

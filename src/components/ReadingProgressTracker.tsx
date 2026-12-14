@@ -104,7 +104,7 @@ export function ReadingProgressTracker({ settings }: ReadingProgressTrackerProps
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="p-4 rounded-2xl bg-card border border-border"
+      className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-semibold text-foreground flex items-center gap-2">
@@ -129,7 +129,7 @@ export function ReadingProgressTracker({ settings }: ReadingProgressTrackerProps
           <p className="text-xs text-muted-foreground">Verses</p>
         </div>
         <div className="p-3 rounded-xl bg-muted text-center">
-          <Trophy className="w-5 h-5 mx-auto mb-1 text-amber-500" />
+          <Trophy className="w-5 h-5 mx-auto mb-1 text-[hsl(var(--gold))]" />
           <p className="text-xl font-bold text-foreground">{stats.streak}</p>
           <p className="text-xs text-muted-foreground">Day Streak</p>
         </div>

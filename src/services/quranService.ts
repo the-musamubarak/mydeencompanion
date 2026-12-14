@@ -2,15 +2,15 @@
 // All 114 surahs are available without internet connection
 // Only audio requires internet
 
-// Surah metadata is a small static file (loaded eagerly for lists); the full verse text
-// is a ~2MB JSON that is loaded on demand so it stays out of the initial bundle.
+// Surah metadata is a small static file (loaded eagerly for lists). Verse text, translation, tajweed and
+// transliteration come from per-surah files built by scripts/build-quran-data.mjs, loaded on demand.
 import surahMeta from '@/data/surahMeta.json';
+import { loadSurahExtras } from '@/services/quranDataService';
 
 export interface QuranVerse {
   id: number;
   text: string;
   translation: string;
-  transliteration?: string;
 }
 
 export interface QuranChapter {
@@ -23,30 +23,16 @@ export interface QuranChapter {
   verses: QuranVerse[];
 }
 
-let allSurahsPromise: Promise<QuranChapter[]> | null = null;
-
-function loadAllSurahs(): Promise<QuranChapter[]> {
-  if (!allSurahsPromise) {
-    allSurahsPromise = import('quran-json/dist/quran_en.json')
-      .then((m) => (m.default ?? m) as unknown as QuranChapter[])
-      .catch((err) => {
-        allSurahsPromise = null; // allow retry
-        throw err;
-      });
-  }
-  return allSurahsPromise;
-}
-
 // Get surah from bundled data - works completely offline
 export async function fetchSurah(surahNumber: number): Promise<QuranChapter> {
-  const all = await loadAllSurahs();
-  const surah = all.find(s => s.id === surahNumber);
-
-  if (!surah) {
-    throw new Error(`Surah ${surahNumber} not found`);
-  }
-
-  return surah;
+  const meta = surahMeta.find((s) => s.id === surahNumber);
+  if (!meta) throw new Error(`Surah ${surahNumber} not found`);
+  const data = await loadSurahExtras(surahNumber);
+  const verses = Object.keys(data)
+    .map(Number)
+    .sort((x, y) => x - y)
+    .map((id) => ({ id, text: data[id].a, translation: data[id].en }));
+  return { ...meta, type: meta.type as 'meccan' | 'medinan', verses };
 }
 
 // Reciters configuration with everyayah.com URLs (reliable CDN)
@@ -88,30 +74,23 @@ export const reciters = [
     folder: 'Saood_ash-Shuraym_128kbps'
   },
   { 
-    id: 'ajmi', 
-    name: 'Ahmed Al-Ajmi', 
-    arabicName: 'أحمد العجمي',
-    folder: 'ahmed_ibn_ali_al_ajamy_128kbps'
-  },
-  { 
-    id: 'ghamdi', 
-    name: 'Saad Al-Ghamdi', 
-    arabicName: 'سعد الغامدي',
-    folder: 'Ghamadi_40kbps'
-  },
-  { 
     id: 'rifai', 
     name: 'Hani Ar-Rifai', 
     arabicName: 'هاني الرفاعي',
     folder: 'Hani_Rifai_192kbps'
   },
-  { 
-    id: 'banna', 
-    name: 'Mahmoud Ali Al-Banna', 
-    arabicName: 'محمود علي البنا',
-    folder: 'mahmoud_ali_al_banna_32kbps'
-  },
 ];
+
+// Quran.com recitation IDs with public word-level audio segments.
+export const quranRecitationIds: Record<string, number> = {
+  alafasy: 7,
+  sudais: 3,
+  minshawi: 8,
+  husary: 6,
+  abdulbasit: 2,
+  shuraym: 10,
+  rifai: 5,
+};
 
 // Get audio URL for a specific ayah
 // Format: surahNumber padded to 3 digits + ayahNumber padded to 3 digits
@@ -119,6 +98,21 @@ export function getAudioUrl(surahNumber: number, ayahNumber: number, reciterId: 
   const reciter = reciters.find(r => r.id === reciterId) || reciters[0];
   const surahPadded = surahNumber.toString().padStart(3, '0');
   const ayahPadded = ayahNumber.toString().padStart(3, '0');
+  const recitationId = quranRecitationIds[reciter.id];
+  if (recitationId) {
+    const quranAudioFolder: Record<number, string> = {
+      1: 'AbdulBaset/Mujawwad',
+      2: 'AbdulBaset/Murattal',
+      3: 'Sudais',
+      5: 'Hani_Rifai',
+      6: 'Husary',
+      7: 'Alafasy',
+      8: 'Minshawy_Mujawwad',
+      10: 'Shuraym',
+    };
+    const folder = quranAudioFolder[recitationId];
+    if (folder) return `https://verses.quran.com/${folder}/mp3/${surahPadded}${ayahPadded}.mp3`;
+  }
   return `https://everyayah.com/data/${reciter.folder}/${surahPadded}${ayahPadded}.mp3`;
 }
 

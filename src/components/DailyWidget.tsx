@@ -5,56 +5,46 @@ import { Button } from '@/components/ui/button';
 import { updateWidgets } from '@/services/widgetBridge';
 import { toast } from '@/hooks/use-toast';
 import { hadithCategories } from '@/data/hadithData';
+import { loadSurahExtras } from '@/services/quranDataService';
+import { getSurahMeta } from '@/services/quranService';
 
 interface DailyVerseProps {
   type: 'verse' | 'hadith';
 }
 
-// Sample daily verses with Arabic, transliteration, and translation
-const dailyVerses = [
-  {
-    arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-    transliteration: 'Bismillahir Rahmanir Raheem',
-    translation: 'In the name of Allah, the Most Gracious, the Most Merciful.',
-    reference: 'Al-Fatihah 1:1'
-  },
-  {
-    arabic: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا',
-    transliteration: 'Inna ma\'al \'usri yusra',
-    translation: 'Indeed, with hardship comes ease.',
-    reference: 'Ash-Sharh 94:6'
-  },
-  {
-    arabic: 'وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا',
-    transliteration: 'Wa man yattaqillaha yaj\'al lahu makhraja',
-    translation: 'And whoever fears Allah - He will make for him a way out.',
-    reference: 'At-Talaq 65:2'
-  },
-  {
-    arabic: 'فَاذْكُرُونِي أَذْكُرْكُمْ',
-    transliteration: 'Fadhkuruni adhkurkum',
-    translation: 'So remember Me; I will remember you.',
-    reference: 'Al-Baqarah 2:152'
-  },
-  {
-    arabic: 'وَقُل رَّبِّ زِدْنِي عِلْمًا',
-    transliteration: 'Wa qur rabbi zidni ilma',
-    translation: 'And say, "My Lord, increase me in knowledge."',
-    reference: 'Ta-Ha 20:114'
-  },
-  {
-    arabic: 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',
-    transliteration: 'Innallaha ma\'as sabireen',
-    translation: 'Indeed, Allah is with the patient.',
-    reference: 'Al-Baqarah 2:153'
-  },
-  {
-    arabic: 'وَتَوَكَّلْ عَلَى اللَّهِ ۚ وَكَفَىٰ بِاللَّهِ وَكِيلًا',
-    transliteration: 'Wa tawakkal \'alallah wa kafa billahi wakeela',
-    translation: 'And rely upon Allah; and sufficient is Allah as Disposer of affairs.',
-    reference: 'Al-Ahzab 33:3'
-  },
+interface DailyItem {
+  arabic: string;
+  transliteration: string;
+  translation: string;
+  reference: string;
+}
+
+// Well-known verses to rotate through. Text, translation and transliteration are read from the app's own data,
+// so nothing here is typed by hand.
+const VERSE_KEYS = [
+  '1:1', '1:5', '2:45', '2:152', '2:153', '2:186', '2:201', '3:8', '3:139', '4:28', '7:56', '8:46', '11:88', '13:28',
+  '14:7', '16:128', '18:10', '20:114', '21:83', '21:87', '29:69', '31:17', '33:3', '40:60', '47:7', '49:13', '93:5',
+  '94:5', '94:6',
 ];
+const MAX_TRANSLATION_CHARS = 220; // keep the card compact
+
+async function loadVerseItems(): Promise<DailyItem[]> {
+  const surahs = [...new Set(VERSE_KEYS.map((k) => Number(k.split(':')[0])))];
+  const loaded = new Map(await Promise.all(surahs.map(async (n) => [n, await loadSurahExtras(n)] as const)));
+  return VERSE_KEYS.flatMap((key) => {
+    const [surah, ayah] = key.split(':').map(Number);
+    const verse = loaded.get(surah)?.[ayah];
+    if (!verse || verse.en.length > MAX_TRANSLATION_CHARS) return [];
+    return [
+      {
+        arabic: verse.a,
+        transliteration: verse.tr.filter((_, i) => i % 2 === 0).join(''),
+        translation: verse.en,
+        reference: `${getSurahMeta(surah)?.name ?? 'Surah ' + surah} ${key}`,
+      },
+    ];
+  });
+}
 
 // Seeded random number generator based on date
 function seededRandom(seed: number) {
@@ -76,20 +66,30 @@ export function DailyWidget({ type }: DailyVerseProps) {
   const [index, setIndex] = useState(0);
   const [todayIndex, setTodayIndex] = useState(0);
 
+  const [verseItems, setVerseItems] = useState<DailyItem[]>([]);
+  useEffect(() => {
+    if (type !== 'verse') return;
+    let cancelled = false;
+    loadVerseItems()
+      .then((v) => !cancelled && setVerseItems(v))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [type]);
+
   // Get content based on type
-  const items = useMemo(() => {
-    if (type === 'verse') {
-      return dailyVerses;
-    }
+  const items = useMemo<DailyItem[]>(() => {
+    if (type === 'verse') return verseItems;
     // For hadith, flatten all categories
-    const allHadiths = hadithCategories.flatMap(cat => cat.hadiths);
-    return allHadiths.slice(0, 10).map(h => ({
+    const allHadiths = hadithCategories.flatMap((cat) => cat.hadiths);
+    return allHadiths.slice(0, 10).map((h) => ({
       arabic: h.arabic,
       transliteration: h.transliteration,
       translation: h.translation,
-      reference: `${h.source} - ${h.narrator}`
+      reference: `${h.source} - ${h.narrator}`,
     }));
-  }, [type]);
+  }, [type, verseItems]);
 
   // Set initial index based on seeded random (changes at midnight)
   useEffect(() => {
@@ -129,6 +129,10 @@ export function DailyWidget({ type }: DailyVerseProps) {
       copyToClipboard();
     }
   };
+
+  if (!currentItem) {
+    return <div className="gradient-border min-h-[260px]" aria-busy="true" aria-label="Loading" />;
+  }
 
   return (
     <motion.div

@@ -13,7 +13,7 @@ export function GoalRing({ settings }: { settings: UserSettings }) {
   const met = done >= goal;
 
   return (
-    <Link to="/quran" className="gradient-border flex items-center gap-4 p-4 card-hover">
+    <Link to="/quran" className="premium-card flex items-center gap-4 p-4 card-hover">
       <div className="relative w-[76px] h-[76px] shrink-0">
         <svg viewBox="0 0 76 76" className="w-full h-full -rotate-90">
           <circle cx="38" cy="38" r={R} fill="none" stroke="hsl(var(--muted))" strokeWidth="8" />
@@ -41,7 +41,7 @@ export function GoalRing({ settings }: { settings: UserSettings }) {
           <span className="text-muted-foreground font-normal"> / {goal} verses</span>
         </p>
         <p className="text-sm text-muted-foreground">
-          {met ? 'Goal complete — MashaAllah! 🎉' : `${goal - done} more to reach today's goal`}
+          {met ? 'Goal complete, MashaAllah!' : `${goal - done} more to reach today's goal`}
         </p>
       </div>
       <div className="flex flex-col items-center rounded-2xl bg-gold/15 px-3 py-2">

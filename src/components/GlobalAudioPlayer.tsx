@@ -26,8 +26,8 @@ export function GlobalAudioPlayer() {
     state,
     playAyah,
     togglePlay,
-    playNext,
-    playPrevious,
+    playNextSurah,
+    playPreviousSurah,
     seekTo,
     cycleRepeatMode,
     cycleSpeed,
@@ -143,8 +143,10 @@ export function GlobalAudioPlayer() {
               <Button
                 variant="ghost"
                 size="icon"
-                disabled
+                onClick={() => currentPageSurah && playPreviousSurah(currentPageSurah)}
+                disabled={!currentPageSurah || currentPageSurah <= 1}
                 className="h-9 w-9"
+                title="Previous surah"
               >
                 <SkipBack className="w-4 h-4" />
               </Button>
@@ -161,8 +163,10 @@ export function GlobalAudioPlayer() {
               <Button
                 variant="ghost"
                 size="icon"
-                disabled
+                onClick={() => currentPageSurah && playNextSurah(currentPageSurah)}
+                disabled={!currentPageSurah || currentPageSurah >= 114}
                 className="h-9 w-9"
+                title="Next surah"
               >
                 <SkipForward className="w-4 h-4" />
               </Button>
@@ -236,13 +240,14 @@ export function GlobalAudioPlayer() {
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={playPrevious}
-                disabled={!state.currentAyah || state.currentAyah <= 1}
+                onClick={() => playPreviousSurah()}
+                disabled={!state.currentSurah || state.currentSurah <= 1}
                 className="h-9 w-9"
+                title="Previous surah"
               >
                 <SkipBack className="w-4 h-4" />
               </Button>
-              
+
               <Button
                 variant="default"
                 size="icon"
@@ -261,9 +266,10 @@ export function GlobalAudioPlayer() {
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={playNext}
-                disabled={!state.currentAyah || state.currentAyah >= state.totalAyahs}
+                onClick={() => playNextSurah()}
+                disabled={!state.currentSurah || state.currentSurah >= 114}
                 className="h-9 w-9"
+                title="Next surah"
               >
                 <SkipForward className="w-4 h-4" />
               </Button>

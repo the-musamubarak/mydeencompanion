@@ -74,7 +74,7 @@ export const checkScheduledNotifications = (schedule: NotificationSchedule) => {
   // Morning Azkar notification
   if (schedule.morningAzkar && currentTime === schedule.morningTime && !localStorage.getItem('notified-morning')) {
     showNotification(
-      '☀️ Morning Azkar Time',
+      'Morning Azkar Time',
       'Start your day with morning remembrance of Allah',
     );
     localStorage.setItem('notified-morning', 'true');
@@ -83,7 +83,7 @@ export const checkScheduledNotifications = (schedule: NotificationSchedule) => {
   // Evening Azkar notification
   if (schedule.eveningAzkar && currentTime === schedule.eveningTime && !localStorage.getItem('notified-evening')) {
     showNotification(
-      '🌙 Evening Azkar Time',
+      'Evening Azkar Time',
       'End your day with evening remembrance of Allah',
     );
     localStorage.setItem('notified-evening', 'true');
@@ -92,7 +92,7 @@ export const checkScheduledNotifications = (schedule: NotificationSchedule) => {
   // Quran reminder
   if (schedule.quranReminder && currentTime === schedule.quranTime && !localStorage.getItem('notified-quran')) {
     showNotification(
-      '📖 Quran Reading Time',
+      'Quran Reading Time',
       'Take a moment to read and reflect on the Holy Quran',
     );
     localStorage.setItem('notified-quran', 'true');

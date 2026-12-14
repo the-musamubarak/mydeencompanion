@@ -100,7 +100,7 @@ export function HadithPage({ settings, onUpdateSettings }: HadithPageProps) {
             </div>
             <div>
               <h1 className="text-xl font-bold text-foreground">Hadith</h1>
-              <p className="text-sm text-muted-foreground">Sayings of Prophet ﷺ</p>
+              <p className="text-sm text-muted-foreground">Sayings of Prophet <span className="font-amiri">ﷺ</span></p>
             </div>
           </div>
 
@@ -210,7 +210,7 @@ export function HadithPage({ settings, onUpdateSettings }: HadithPageProps) {
                     onClick={() => toggleFavorite(currentHadith.id)}
                     className={cn(
                       "rounded-full",
-                      isFavorite(currentHadith.id) && "text-red-500"
+                      isFavorite(currentHadith.id) && "text-destructive"
                     )}
                   >
                     <Heart className={cn("w-5 h-5", isFavorite(currentHadith.id) && "fill-current")} />

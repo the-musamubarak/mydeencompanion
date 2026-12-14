@@ -92,7 +92,7 @@ export function TasbeehPage({ settings, onUpdateSettings }: TasbeehPageProps) {
       <div className="p-4">
         <button
           onClick={() => setShowPresets(!showPresets)}
-          className="w-full p-4 rounded-xl bg-card border border-border flex items-center justify-between"
+          className="w-full p-4 rounded-2xl bg-card border border-border/70 shadow-card flex items-center justify-between"
         >
           <div className="text-left">
             <p className="font-amiri text-xl text-foreground">{selectedPreset.arabic}</p>
@@ -114,7 +114,7 @@ export function TasbeehPage({ settings, onUpdateSettings }: TasbeehPageProps) {
               exit={{ height: 0, opacity: 0 }}
               className="overflow-hidden"
             >
-              <div className="mt-2 p-2 rounded-xl bg-card border border-border space-y-1">
+              <div className="mt-2 p-2 rounded-2xl bg-card border border-border/70 shadow-card space-y-1">
                 {tasbeehPresets.map((preset) => (
                   <button
                     key={preset.id}
@@ -160,7 +160,7 @@ export function TasbeehPage({ settings, onUpdateSettings }: TasbeehPageProps) {
         <p className="text-muted-foreground mb-8">
           Target: {selectedPreset.target}
           {isComplete && (
-            <span className="ml-2 text-primary">✓ Complete!</span>
+            <span className="ml-2 text-primary">Complete</span>
           )}
         </p>
 

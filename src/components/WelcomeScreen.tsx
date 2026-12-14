@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BrandMark } from '@/components/icons/IslamicIcons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { motion } from 'framer-motion';
@@ -32,16 +33,14 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
             transition={{ delay: 0.2, duration: 0.5 }}
             className="inline-block mb-6"
           >
-            <div className="w-24 h-24 mx-auto rounded-full gradient-primary flex items-center justify-center emerald-glow">
-              <span className="text-4xl">☪</span>
-            </div>
+            <BrandMark className="mx-auto h-24 w-24 drop-shadow-lg" />
           </motion.div>
 
           <motion.h1
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.3, duration: 0.5 }}
-            className="text-3xl font-bold font-rubik text-foreground mb-2"
+            className="text-3xl font-bold font-amiri text-foreground mb-2"
           >
             بِسْمِ اللهِ
           </motion.h1>
@@ -50,7 +49,7 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.4, duration: 0.5 }}
-            className="text-muted-foreground font-rubik"
+            className="text-muted-foreground font-sans"
           >
             In the name of Allah
           </motion.p>
@@ -63,7 +62,7 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
           className="bg-card rounded-2xl p-8 shadow-lg border border-border"
         >
           <h2 className="text-xl font-semibold text-center mb-6 text-foreground">
-            Welcome to Quran & Azkar
+            Welcome to My Deen Companion
           </h2>
           
           <p className="text-muted-foreground text-center mb-6">
