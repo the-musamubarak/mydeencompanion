@@ -39,13 +39,13 @@ export function useAzkarReminder({ settings }: UseAzkarReminderProps) {
         notifiedRef.current.morning = true;
         
         toast({
-          title: '☀️ أذكار الصباح',
+          title: 'أذكار الصباح',
           description: 'حان وقت أذكار الصباح - Morning Azkar time',
           duration: 10000,
         });
 
         if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('☀️ Morning Azkar - أذكار الصباح', {
+          new Notification('Morning Azkar - أذكار الصباح', {
             body: 'Start your day with morning remembrance of Allah',
             icon: '/app-icon.png',
             tag: 'morning-azkar',
@@ -61,13 +61,13 @@ export function useAzkarReminder({ settings }: UseAzkarReminderProps) {
         notifiedRef.current.evening = true;
         
         toast({
-          title: '🌙 أذكار المساء',
+          title: 'أذكار المساء',
           description: 'حان وقت أذكار المساء - Evening Azkar time',
           duration: 10000,
         });
 
         if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('🌙 Evening Azkar - أذكار المساء', {
+          new Notification('Evening Azkar - أذكار المساء', {
             body: 'End your day with evening remembrance of Allah',
             icon: '/app-icon.png',
             tag: 'evening-azkar',

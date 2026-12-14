@@ -88,7 +88,7 @@ export function NextPrayerCard({ settings }: { settings: UserSettings }) {
 
       <Link to="/prayer-times" className="relative flex items-center gap-4">
         {/* Progress ring */}
-        <div className="relative w-[168px] h-[168px] shrink-0">
+        <div className="relative w-[132px] h-[132px] shrink-0 sm:w-[168px] sm:h-[168px]">
           <svg viewBox="0 0 168 168" className="w-full h-full -rotate-90">
             <circle cx="84" cy="84" r={R} fill="none" stroke="white" strokeOpacity="0.2" strokeWidth="9" />
             <circle

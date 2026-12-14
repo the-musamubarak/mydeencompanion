@@ -36,15 +36,15 @@ export function FavoritesPage({ settings, onUpdateSettings }: FavoritesPageProps
   const isEmpty = favoritesSurahData.length === 0 && favoritesHadithData.length === 0;
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen page-backdrop pb-28">
       {/* Header */}
       <div className="p-4 pt-8 border-b border-border">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Go back">
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-red-500 to-pink-500 flex items-center justify-center">
-            <Heart className="w-5 h-5 text-white" />
+          <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+            <Heart className="w-5 h-5" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground">Favorites</h1>
@@ -77,7 +77,7 @@ export function FavoritesPage({ settings, onUpdateSettings }: FavoritesPageProps
                 {favoritesSurahData.map((surah) => (
                   <div
                     key={surah.id}
-                    className="flex items-center justify-between p-4 rounded-xl bg-card border border-border"
+                    className="flex items-center justify-between p-4 rounded-2xl bg-card border border-border/70 shadow-card"
                   >
                     <Link
                       to={`/quran/${surah.id}`}
@@ -97,7 +97,7 @@ export function FavoritesPage({ settings, onUpdateSettings }: FavoritesPageProps
                         variant="ghost"
                         size="icon"
                         onClick={() => removeFavoriteSurah(surah.id)}
-                        className="text-muted-foreground hover:text-red-500"
+                        className="text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -124,7 +124,7 @@ export function FavoritesPage({ settings, onUpdateSettings }: FavoritesPageProps
                 {favoritesHadithData.map((hadith) => (
                   <div
                     key={hadith.id}
-                    className="p-4 rounded-xl bg-card border border-border"
+                    className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
                   >
                     <div className="flex justify-between items-start mb-2">
                       <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs">
@@ -134,7 +134,7 @@ export function FavoritesPage({ settings, onUpdateSettings }: FavoritesPageProps
                         variant="ghost"
                         size="icon"
                         onClick={() => removeFavoriteHadith(hadith.id)}
-                        className="text-muted-foreground hover:text-red-500 -mt-1 -mr-1"
+                        className="text-muted-foreground hover:text-destructive -mt-1 -mr-1"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>

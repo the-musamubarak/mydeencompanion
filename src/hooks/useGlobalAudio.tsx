@@ -26,6 +26,8 @@ interface GlobalAudioContextType {
   stopAudio: () => void;
   playNext: () => void;
   playPrevious: () => void;
+  playNextSurah: (surahNumber?: number) => void;
+  playPreviousSurah: (surahNumber?: number) => void;
   seekTo: (time: number) => void;
   setRepeatMode: (mode: RepeatMode) => void;
   cycleRepeatMode: () => void;
@@ -121,7 +123,10 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
         // Repeat current ayah
         audioRef.current.currentTime = 0;
         audioRef.current.play();
-      } else if (currentState.currentAyah && currentState.currentAyah < currentState.totalAyahs) {
+      } else if (
+        currentState.currentAyah &&
+        currentState.currentAyah < currentState.totalAyahs
+      ) {
         // Continue to next ayah within the surah
         playAyahInternal(
           currentState.currentSurah!,
@@ -250,6 +255,30 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
     }
   }, [state.currentAyah, state.totalAyahs, state.currentSurah, state.surahName, currentReciter, playAyahInternal]);
 
+  const playNextSurah = useCallback((surahNumber?: number) => {
+    const baseSurah = surahNumber ?? state.currentSurah;
+    if (!baseSurah || baseSurah >= 114) return;
+    const nextSurah = baseSurah + 1;
+    const meta = getSurahMeta(nextSurah);
+    if (!meta) return;
+    fetchSurah(nextSurah).then((surahData) => {
+      playAyahInternal(nextSurah, 1, meta.name, surahData.verses.length, currentReciter);
+      window.dispatchEvent(new CustomEvent('audio-next-surah', { detail: { nextSurah } }));
+    }).catch((error) => console.error('Failed to play next surah:', error));
+  }, [state.currentSurah, currentReciter, playAyahInternal]);
+
+  const playPreviousSurah = useCallback((surahNumber?: number) => {
+    const baseSurah = surahNumber ?? state.currentSurah;
+    if (!baseSurah || baseSurah <= 1) return;
+    const previousSurah = baseSurah - 1;
+    const meta = getSurahMeta(previousSurah);
+    if (!meta) return;
+    fetchSurah(previousSurah).then((surahData) => {
+      playAyahInternal(previousSurah, 1, meta.name, surahData.verses.length, currentReciter);
+      window.dispatchEvent(new CustomEvent('audio-next-surah', { detail: { nextSurah: previousSurah } }));
+    }).catch((error) => console.error('Failed to play previous surah:', error));
+  }, [state.currentSurah, currentReciter, playAyahInternal]);
+
   const playPrevious = useCallback(() => {
     if (state.currentAyah && state.currentAyah > 1 && state.currentSurah) {
       playAyahInternal(
@@ -317,6 +346,8 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
       stopAudio,
       playNext,
       playPrevious,
+      playNextSurah,
+      playPreviousSurah,
       seekTo,
       setRepeatMode,
       cycleRepeatMode,

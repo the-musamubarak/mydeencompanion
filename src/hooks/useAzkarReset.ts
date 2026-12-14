@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { UserSettings } from '@/hooks/useLocalStorage';
 
-// Morning azkar reset at noon, evening azkar reset at the start of a new day.
-const MORNING_RESET_HOUR = 12;
+function localDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
 
 type SettingsUpdater = (value: UserSettings | ((prev: UserSettings) => UserSettings)) => void;
 
@@ -10,30 +11,22 @@ export function useAzkarAutoReset(_settings: UserSettings, onUpdateSettings: Set
   useEffect(() => {
     const checkAndReset = () => {
       const now = new Date();
-      const currentHour = now.getHours();
-      const today = now.toDateString();
+      const today = localDateKey(now);
 
       onUpdateSettings((prev) => {
         const lastResetDate = prev.lastAzkarResetDate || '';
-        const lastResetHour = prev.lastAzkarResetHour ?? -1;
         const newDay = lastResetDate !== today;
-        const noonPassed =
-          currentHour >= MORNING_RESET_HOUR &&
-          (newDay || lastResetHour < MORNING_RESET_HOUR);
-
-        if (!newDay && !noonPassed) return prev;
+        if (!newDay) return prev;
 
         const progress = { ...prev.azkarProgress };
-        // New day: clear evening. Past noon: clear morning.
-        if (newDay && progress['evening']) progress['evening'] = {};
-        // Reached only on a new day or after noon, so morning progress is stale either way.
-        if (progress['morning']) progress['morning'] = {};
+        progress['morning'] = {};
+        progress['evening'] = {};
 
         return {
           ...prev,
           azkarProgress: progress,
           lastAzkarResetDate: today,
-          lastAzkarResetHour: currentHour,
+          lastAzkarResetHour: now.getHours(),
         };
       });
     };

@@ -24,20 +24,20 @@ export function StreakCelebration({ streak, onClose }: StreakCelebrationProps) {
   }, []);
 
   const getMilestoneMessage = () => {
-    if (streak >= 365) return "One Year of Dedication! 🎉";
-    if (streak >= 100) return "100 Days Strong! 💪";
-    if (streak >= 40) return "40 Days of Consistency! ✨";
-    if (streak >= 30) return "One Month Milestone! 🌟";
-    if (streak >= 21) return "21 Day Habit Formed! 🏆";
-    if (streak >= 14) return "Two Weeks Strong! 🔥";
-    if (streak >= 7) return "One Week Complete! ⭐";
+    if (streak >= 365) return "One Year of Dedication!";
+    if (streak >= 100) return "100 Days Strong!";
+    if (streak >= 40) return "40 Days of Consistency!";
+    if (streak >= 30) return "One Month Milestone!";
+    if (streak >= 21) return "21 Day Habit Formed!";
+    if (streak >= 14) return "Two Weeks Strong!";
+    if (streak >= 7) return "One Week Complete!";
     return `${streak} Day Streak!`;
   };
 
   const getEncouragement = () => {
     if (streak >= 100) return "You are truly devoted. May Allah bless your consistency.";
     if (streak >= 30) return "A full month! Your dedication is inspiring.";
-    if (streak >= 7) return "Keep going! The Prophet ﷺ loved consistent deeds.";
+    if (streak >= 7) return "Keep going! The Prophet (peace be upon him) loved consistent deeds.";
     return "Every day of reading brings you closer to Allah.";
   };
 
@@ -59,7 +59,7 @@ export function StreakCelebration({ streak, onClose }: StreakCelebrationProps) {
             transition={{ duration: 2.5, delay: particle.delay, ease: 'easeIn' }}
             className="absolute top-0 w-3 h-3 rounded-full"
             style={{
-              background: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'][particle.id % 5],
+              background: ['#B08D57', '#8FA893', '#5C7860', '#E5CF9F', '#DCC8A0'][particle.id % 5],
             }}
           />
         ))}
@@ -87,7 +87,7 @@ export function StreakCelebration({ streak, onClose }: StreakCelebrationProps) {
             initial={{ scale: 0, rotate: -180 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: 'spring', delay: 0.2 }}
-            className="mx-auto mb-4 w-24 h-24 rounded-full bg-gradient-to-br from-gold to-amber-600 flex items-center justify-center shadow-lg"
+            className="mx-auto mb-4 w-24 h-24 rounded-full bg-gradient-to-br from-[hsl(var(--gold-light))] to-[hsl(var(--gold))] flex items-center justify-center shadow-lg"
           >
             <Trophy className="w-12 h-12 text-white" />
           </motion.div>
@@ -99,9 +99,9 @@ export function StreakCelebration({ streak, onClose }: StreakCelebrationProps) {
             transition={{ delay: 0.3 }}
           >
             <div className="flex items-center justify-center gap-2 mb-2">
-              <Flame className="w-6 h-6 text-orange-500" />
+              <Flame className="w-6 h-6 text-[hsl(var(--gold))]" />
               <span className="text-5xl font-bold text-foreground">{streak}</span>
-              <Flame className="w-6 h-6 text-orange-500" />
+              <Flame className="w-6 h-6 text-[hsl(var(--gold))]" />
             </div>
             <h2 className="text-xl font-bold text-foreground mb-2">
               {getMilestoneMessage()}
@@ -155,7 +155,7 @@ export function StreakCelebration({ streak, onClose }: StreakCelebrationProps) {
               onClick={onClose}
               className="mt-6 gradient-primary text-primary-foreground"
             >
-              Keep Going! 🚀
+              Keep Going!
             </Button>
           </motion.div>
         </motion.div>

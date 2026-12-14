@@ -2,6 +2,7 @@ import type { ColorTheme } from '@/hooks/useLocalStorage';
 
 // `swatch` classes are literal strings so Tailwind keeps them in the build.
 export const COLOR_THEMES: { id: ColorTheme; name: string; swatch: string }[] = [
+  { id: 'sage', name: 'Sage & Gold', swatch: 'bg-gradient-to-br from-[#5c7860] via-[#8fa893] to-[#b08d57]' },
   { id: 'emerald', name: 'Emerald', swatch: 'bg-gradient-to-br from-emerald-700 via-emerald-500 to-amber-400' },
   { id: 'ocean', name: 'Ocean', swatch: 'bg-gradient-to-br from-sky-700 via-cyan-500 to-teal-300' },
   { id: 'royal', name: 'Royal', swatch: 'bg-gradient-to-br from-violet-700 via-purple-500 to-fuchsia-400' },

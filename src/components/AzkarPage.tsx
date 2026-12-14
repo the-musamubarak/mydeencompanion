@@ -60,6 +60,18 @@ export function AzkarPage({ settings, onUpdateSettings }: AzkarPageProps) {
     });
   };
 
+  const resetCategory = () => {
+    onUpdateSettings({
+      ...settings,
+      azkarProgress: {
+        ...settings.azkarProgress,
+        [category.id]: {},
+      },
+    });
+    setCurrentIndex(0);
+    toast({ title: 'Azkar Reset', description: `${category.name} progress has been reset.` });
+  };
+
   const totalDhikrs = category.azkar.length;
   const completedDhikrs = category.azkar.filter(
     (d) => getProgress(d.id) >= d.count
@@ -170,9 +182,21 @@ export function AzkarPage({ settings, onUpdateSettings }: AzkarPageProps) {
           <div className="bg-card rounded-xl p-4 border border-border">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-muted-foreground">Session Progress</span>
-              <span className="text-sm font-medium text-foreground">
-                {completedDhikrs}/{totalDhikrs} completed
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-foreground">
+                  {completedDhikrs}/{totalDhikrs} completed
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={resetCategory}
+                  disabled={completedDhikrs === 0 && Object.values(settings.azkarProgress?.[category.id] || {}).every((value) => value === 0)}
+                  className="h-8 gap-1"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Reset
+                </Button>
+              </div>
             </div>
             <Progress value={overallProgress} className="h-2" />
           </div>
@@ -284,7 +308,7 @@ export function AzkarPage({ settings, onUpdateSettings }: AzkarPageProps) {
                       disabled={isComplete}
                       className="flex-1 gradient-primary text-primary-foreground"
                     >
-                      {isComplete ? 'Completed ✓' : `Tap to Count (${progress}/${currentDhikr.count})`}
+                      {isComplete ? 'Completed' : `Tap to Count (${progress}/${currentDhikr.count})`}
                     </Button>
                     <Button
                       variant="outline"

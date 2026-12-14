@@ -28,7 +28,7 @@ export function TermsOfUsePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen page-backdrop pb-28">
       {/* Header */}
       <div className="p-4 pt-8 border-b border-border">
         <div className="flex items-center gap-3">
@@ -76,7 +76,7 @@ export function TermsOfUsePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 + index * 0.05 }}
-              className="p-4 rounded-xl bg-card border border-border"
+              className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
             >
               <div className="flex items-center gap-3 mb-2">
                 <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -96,7 +96,7 @@ export function TermsOfUsePage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           <h3 className="font-semibold text-foreground mb-3">Your Responsibilities</h3>
           <ul className="space-y-2 text-muted-foreground text-sm">

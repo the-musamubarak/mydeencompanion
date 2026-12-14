@@ -91,8 +91,9 @@ function AppContent() {
       <GlobalAudioProvider repeatModeSetting={settings.audioRepeatMode}>
         <div className="min-h-screen bg-background">
           <Suspense fallback={<PageFallback />}>
-          <PageTransition>
-          <Routes>
+          <main className="app-shell">
+            <PageTransition>
+            <Routes>
             <Route path="/" element={<HomePage settings={settings} />} />
             <Route
               path="/quran"
@@ -142,8 +143,9 @@ function AppContent() {
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfUsePage />} />
             <Route path="*" element={<NotFound />} />
-          </Routes>
-          </PageTransition>
+            </Routes>
+            </PageTransition>
+          </main>
           </Suspense>
           <GlobalAudioPlayer />
           <BottomNav

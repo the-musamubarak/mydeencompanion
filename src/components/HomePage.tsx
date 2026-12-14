@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Book, Sun, Moon as MoonIcon, Bookmark, ChevronRight, BookOpen, Heart, Clock, Compass, Calendar } from 'lucide-react';
+import { ChevronRight, Heart } from 'lucide-react';
+import { QuranIcon, HadithIcon, PrayerIcon, QiblaIcon, SunriseIcon, CrescentIcon, CalendarCrescentIcon, TasbeehIcon } from '@/components/icons/IslamicIcons';
 import { GreetingHeader } from '@/components/GreetingHeader';
 import { DailyWidget } from '@/components/DailyWidget';
 import { NextPrayerCard } from '@/components/NextPrayerCard';
@@ -17,66 +18,57 @@ interface HomePageProps {
 const quickActions = [
   {
     to: '/quran',
-    icon: Book,
+    icon: QuranIcon,
     title: 'Read Quran',
     subtitle: 'Continue reading',
-    gradient: 'from-primary to-emerald-light',
   },
   {
     to: '/hadith',
-    icon: BookOpen,
+    icon: HadithIcon,
     title: 'Hadith',
     subtitle: 'Prophet\'s sayings',
-    gradient: 'from-blue-500 to-blue-700',
   },
   {
     to: '/prayer-times',
-    icon: Clock,
+    icon: PrayerIcon,
     title: 'Prayer Times',
     subtitle: 'Salah schedule',
-    gradient: 'from-violet-500 to-purple-700',
   },
   {
     to: '/qibla',
-    icon: Compass,
+    icon: QiblaIcon,
     title: 'Qibla',
     subtitle: 'Find direction',
-    gradient: 'from-teal-500 to-cyan-700',
   },
   {
     to: '/azkar?type=morning',
-    icon: Sun,
+    icon: SunriseIcon,
     title: 'Morning Azkar',
     subtitle: 'Start your day',
-    gradient: 'from-amber-500 to-orange-600',
   },
   {
     to: '/azkar?type=evening',
-    icon: MoonIcon,
+    icon: CrescentIcon,
     title: 'Evening Azkar',
     subtitle: 'End your day',
-    gradient: 'from-indigo-500 to-purple-600',
   },
   {
     to: '/calendar',
-    icon: Calendar,
+    icon: CalendarCrescentIcon,
     title: 'Islamic Calendar',
     subtitle: 'Hijri dates',
-    gradient: 'from-rose-500 to-pink-600',
   },
   {
     to: '/tasbeeh',
-    icon: Bookmark,
+    icon: TasbeehIcon,
     title: 'Tasbeeh',
     subtitle: 'Count your dhikr',
-    gradient: 'from-lime-500 to-green-700',
   },
   {
     to: '/favorites',
     icon: Heart,
     title: 'Favorites',
     subtitle: 'Saved items',
-    gradient: 'from-red-500 to-pink-500',
   },
 ];
 
@@ -100,13 +92,13 @@ export function HomePage({ settings }: HomePageProps) {
   );
 
   return (
-    <div className="min-h-screen page-backdrop pb-28">
+    <div className="min-h-screen page-backdrop pb-32">
       {/* Streak Celebration Modal */}
       {showCelebration && (
         <StreakCelebration streak={streak} onClose={closeCelebration} />
       )}
 
-      <GreetingHeader name={settings.name} />
+      <GreetingHeader name={settings.name} hijriAdjustment={settings.hijriAdjustment} />
 
       {/* Hero: next prayer countdown */}
       <div className="px-4 mb-4">
@@ -125,8 +117,11 @@ export function HomePage({ settings }: HomePageProps) {
 
       {/* Quick Actions Grid */}
       <div className="px-4 mb-6">
-        <h2 className="text-label mb-3 px-1">Explore</h2>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="premium-section-header">
+          <h2 className="text-title">Explore</h2>
+          <span className="text-xs text-muted-foreground">Quick access</span>
+        </div>
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 sm:gap-3">
           {quickActions.map((action, index) => (
             <motion.div
               key={action.to}
@@ -136,12 +131,12 @@ export function HomePage({ settings }: HomePageProps) {
             >
               <Link
                 to={action.to}
-                className="flex flex-col items-center gap-2 p-3 rounded-card bg-card border border-border/70 shadow-card card-hover text-center active:scale-95 transition-transform"
+                className="group premium-card flex min-h-24 flex-col items-center justify-center gap-2.5 p-3 text-center card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${action.gradient} flex items-center justify-center shadow-soft`}>
-                  <action.icon className="w-6 h-6 text-white" />
+                <div className="premium-icon-shell h-11 w-11 rounded-2xl text-primary transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105">
+                  <action.icon className="h-6 w-6" strokeWidth={1.7} aria-hidden="true" />
                 </div>
-                <h3 className="text-xs font-semibold leading-tight text-foreground">{action.title}</h3>
+                <h3 className="max-w-full text-xs font-semibold leading-[1.25] text-foreground">{action.title}</h3>
               </Link>
             </motion.div>
           ))}
@@ -193,7 +188,7 @@ export function HomePage({ settings }: HomePageProps) {
               <Link
                 key={surah.id}
                 to={`/quran/${surah.id}`}
-                className="flex items-center justify-between p-4 rounded-xl bg-card border border-border card-hover"
+                className="flex items-center justify-between p-4 rounded-2xl bg-card border border-border/70 shadow-card card-hover"
               >
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 rounded-lg gradient-primary flex items-center justify-center text-primary-foreground font-semibold text-sm">

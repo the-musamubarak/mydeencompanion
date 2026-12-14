@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { KaabaIcon } from '@/components/icons/IslamicIcons';
 import { motion } from 'framer-motion';
 import { ArrowLeft, MapPin, Compass, AlertCircle, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -174,7 +175,7 @@ export function QiblaPage({ settings }: QiblaPageProps) {
   const isPointingToQibla = normalizedRotation < 10 || normalizedRotation > 350;
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen page-backdrop pb-28">
       {/* Header */}
       <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="flex items-center justify-between p-4">
@@ -253,7 +254,7 @@ export function QiblaPage({ settings }: QiblaPageProps) {
             style={{ transform: `rotate(${-compassHeading}deg)` }}
           >
             {/* Cardinal directions */}
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 text-base font-bold text-red-500">N</div>
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 text-base font-bold text-destructive">N</div>
             <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-base font-semibold text-muted-foreground">S</div>
             <div className="absolute right-2 top-1/2 -translate-y-1/2 text-base font-semibold text-muted-foreground">E</div>
             <div className="absolute left-2 top-1/2 -translate-y-1/2 text-base font-semibold text-muted-foreground">W</div>
@@ -286,7 +287,7 @@ export function QiblaPage({ settings }: QiblaPageProps) {
                     d="M20 0 L35 30 L25 25 L25 80 L15 80 L15 25 L5 30 Z"
                     className={`transition-colors duration-300 ${
                       isPointingToQibla 
-                        ? 'fill-green-500' 
+                        ? 'fill-primary' 
                         : 'fill-primary'
                     }`}
                   />
@@ -299,10 +300,10 @@ export function QiblaPage({ settings }: QiblaPageProps) {
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <div className={`w-20 h-20 rounded-full flex items-center justify-center shadow-lg transition-all duration-500 ${
               isPointingToQibla 
-                ? 'bg-gradient-to-br from-green-500 to-emerald-600 scale-110' 
-                : 'bg-gradient-to-br from-primary to-emerald-600'
+                ? 'bg-gradient-to-br from-primary to-primary/80 scale-110' 
+                : 'bg-gradient-to-br from-primary to-primary/80'
             }`}>
-              <span className="text-3xl">🕋</span>
+              <KaabaIcon className="h-9 w-9 text-primary" />
             </div>
           </div>
 
@@ -311,9 +312,9 @@ export function QiblaPage({ settings }: QiblaPageProps) {
             <motion.div
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="absolute -bottom-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-green-500 text-white text-sm font-semibold shadow-lg"
+              className="absolute -bottom-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-primary text-primary-foreground text-sm font-semibold shadow-lg"
             >
-              ✓ Facing Qibla
+              Facing Qibla
             </motion.div>
           )}
         </motion.div>
@@ -349,7 +350,7 @@ export function QiblaPage({ settings }: QiblaPageProps) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="mt-8 p-4 rounded-xl bg-card border border-border w-full max-w-sm"
+          className="mt-8 p-4 rounded-2xl bg-card border border-border/70 shadow-card w-full max-w-sm"
         >
           <div className="flex items-center gap-3 mb-3">
             <Compass className="w-5 h-5 text-primary" />

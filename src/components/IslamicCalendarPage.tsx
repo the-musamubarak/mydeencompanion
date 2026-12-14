@@ -1,30 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ChevronLeft, ChevronRight, Calendar as CalendarIcon, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { UserSettings } from '@/hooks/useLocalStorage';
+import { HIJRI_MONTHS, daysInHijriMonth, hijriToGregorian, toHijri } from '@/lib/hijri';
 
 interface IslamicCalendarPageProps {
   settings: UserSettings;
   onUpdateSettings: (settings: UserSettings) => void;
 }
-
-// Hijri month names
-const HIJRI_MONTHS = [
-  { name: 'Muharram', arabic: 'مُحَرَّم' },
-  { name: 'Safar', arabic: 'صَفَر' },
-  { name: 'Rabi al-Awwal', arabic: 'رَبيع الأوّل' },
-  { name: 'Rabi al-Thani', arabic: 'رَبيع الثاني' },
-  { name: 'Jumada al-Awwal', arabic: 'جُمادى الأولى' },
-  { name: 'Jumada al-Thani', arabic: 'جُمادى الآخرة' },
-  { name: 'Rajab', arabic: 'رَجَب' },
-  { name: 'Shaban', arabic: 'شَعْبان' },
-  { name: 'Ramadan', arabic: 'رَمَضان' },
-  { name: 'Shawwal', arabic: 'شَوّال' },
-  { name: 'Dhul Qadah', arabic: 'ذو القَعْدة' },
-  { name: 'Dhul Hijjah', arabic: 'ذو الحِجّة' },
-];
 
 // Important Islamic dates (month, day, name, description)
 const ISLAMIC_EVENTS = [
@@ -40,37 +25,12 @@ const ISLAMIC_EVENTS = [
   { month: 12, day: 10, name: 'Eid al-Adha', arabic: 'عيد الأضحى', type: 'eid' },
 ];
 
-// Approximate Gregorian to Hijri conversion
-function gregorianToHijri(date: Date): { year: number; month: number; day: number } {
-  const jd = Math.floor((date.getTime() / 86400000) + 2440587.5);
-  const l = jd - 1948440 + 10632;
-  const n = Math.floor((l - 1) / 10631);
-  const l2 = l - 10631 * n + 354;
-  const j = Math.floor((10985 - l2) / 5316) * Math.floor((50 * l2) / 17719) + Math.floor(l2 / 5670) * Math.floor((43 * l2) / 15238);
-  const l3 = l2 - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29;
-  const month = Math.floor((24 * l3) / 709);
-  const day = l3 - Math.floor((709 * month) / 24);
-  const year = 30 * n + j - 30;
-
-  return { year, month, day };
-}
-
-function getDaysInHijriMonth(year: number, month: number): number {
-  // Simplified - alternates between 30 and 29 days
-  return month % 2 === 1 ? 30 : 29;
-}
-
 export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
   const navigate = useNavigate();
-  const [currentDate] = useState(new Date());
-  const [hijriDate, setHijriDate] = useState({ year: 1446, month: 1, day: 1 });
-  const [viewMonth, setViewMonth] = useState({ year: 1446, month: 1 });
-
-  useEffect(() => {
-    const hijri = gregorianToHijri(currentDate);
-    setHijriDate(hijri);
-    setViewMonth({ year: hijri.year, month: hijri.month });
-  }, [currentDate]);
+  const adjust = settings.hijriAdjustment ?? 0;
+  const [currentDate] = useState(() => new Date());
+  const hijriDate = useMemo(() => toHijri(currentDate, adjust), [currentDate, adjust]);
+  const [viewMonth, setViewMonth] = useState(() => ({ year: hijriDate.year, month: hijriDate.month }));
 
   const prevMonth = () => {
     setViewMonth(prev => {
@@ -90,23 +50,33 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
     });
   };
 
-  const daysInMonth = getDaysInHijriMonth(viewMonth.year, viewMonth.month);
+  const daysInMonth = daysInHijriMonth(viewMonth.year, viewMonth.month, adjust);
+  const monthStart = hijriToGregorian(viewMonth.year, viewMonth.month, 1, adjust);
+  const monthEnd = hijriToGregorian(viewMonth.year, viewMonth.month, daysInMonth, adjust);
+  const leadingBlanks = monthStart ? monthStart.getDay() : 0; // day 1 sits under its real weekday
+  const gregorianRange =
+    monthStart && monthEnd
+      ? `${monthStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} to ${monthEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+      : '';
   const monthInfo = HIJRI_MONTHS[viewMonth.month - 1];
   const eventsThisMonth = ISLAMIC_EVENTS.filter(e => e.month === viewMonth.month);
 
   const getEventForDay = (day: number) => ISLAMIC_EVENTS.find(e => e.month === viewMonth.month && e.day === day);
 
-  // Get upcoming events
-  const upcomingEvents = ISLAMIC_EVENTS
-    .filter(e => {
-      if (e.month > hijriDate.month) return true;
-      if (e.month === hijriDate.month && e.day >= hijriDate.day) return true;
-      return false;
+  // Next five events, counting forward across the year boundary, with their Gregorian dates
+  const upcomingEvents = useMemo(() => {
+    const today = { year: hijriDate.year, month: hijriDate.month, day: hijriDate.day };
+    return ISLAMIC_EVENTS.map((e) => {
+      const passed = e.month < today.month || (e.month === today.month && e.day < today.day);
+      const year = passed ? today.year + 1 : today.year;
+      return { ...e, year, date: hijriToGregorian(year, e.month, e.day, adjust) };
     })
-    .slice(0, 5);
+      .sort((a, b) => a.year - b.year || a.month - b.month || a.day - b.day)
+      .slice(0, 5);
+  }, [hijriDate, adjust]);
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen page-backdrop pb-28">
       {/* Header */}
       <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="flex items-center gap-4 p-4">
@@ -140,7 +110,7 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="p-4 rounded-xl bg-card border border-border"
+          className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
         >
           {/* Month Navigation */}
           <div className="flex items-center justify-between mb-4">
@@ -151,6 +121,7 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
               <h3 className="font-bold text-foreground">{monthInfo?.name}</h3>
               <p className="text-xl font-amiri text-primary">{monthInfo?.arabic}</p>
               <p className="text-sm text-muted-foreground">{viewMonth.year} AH</p>
+              {gregorianRange && <p className="mt-0.5 text-xs text-muted-foreground">{gregorianRange}</p>}
             </div>
             <Button variant="ghost" size="icon" onClick={nextMonth}>
               <ChevronRight className="w-5 h-5" />
@@ -168,7 +139,9 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
 
           {/* Days Grid */}
           <div className="grid grid-cols-7 gap-1">
-            {/* Empty cells for days before the start (simplified - starts on first cell) */}
+            {Array.from({ length: leadingBlanks }, (_, i) => (
+              <div key={`blank-${i}`} aria-hidden="true" />
+            ))}
             {Array.from({ length: daysInMonth }, (_, i) => {
               const day = i + 1;
               const event = getEventForDay(day);
@@ -182,8 +155,8 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
                     relative aspect-square flex items-center justify-center rounded-lg text-sm cursor-pointer
                     ${isToday ? 'bg-primary text-primary-foreground font-bold' : 'hover:bg-muted'}
                     ${event?.type === 'eid' ? 'bg-gold/20 text-foreground' : ''}
-                    ${event?.type === 'special' ? 'bg-purple-500/20 text-foreground' : ''}
-                    ${event?.type === 'holiday' ? 'bg-emerald-500/20 text-foreground' : ''}
+                    ${event?.type === 'special' ? 'bg-[hsl(var(--gold)/0.2)] text-foreground' : ''}
+                    ${event?.type === 'holiday' ? 'bg-primary/15 text-foreground' : ''}
                   `}
                 >
                   {day}
@@ -213,7 +186,7 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
                 key={i}
                 className={`p-3 rounded-lg border ${
                   event.type === 'eid' ? 'bg-gold/10 border-gold/30' :
-                  event.type === 'special' ? 'bg-purple-500/10 border-purple-500/30' :
+                  event.type === 'special' ? 'bg-[hsl(var(--gold)/0.1)] border-[hsl(var(--gold)/0.3)]' :
                   'bg-card border-border'
                 }`}
               >
@@ -251,12 +224,20 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
               </div>
               <div className="text-right">
                 <p className="text-sm text-primary">
-                  {event.day} {HIJRI_MONTHS[event.month - 1]?.name}
+                  {event.day} {HIJRI_MONTHS[event.month - 1]?.name} {event.year}
                 </p>
+                {event.date && (
+                  <p className="text-xs text-muted-foreground">
+                    {event.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                  </p>
+                )}
               </div>
             </div>
           ))}
         </motion.div>
+        <p className="px-1 pb-2 text-xs text-muted-foreground">
+          Dates follow the Umm al-Qura calendar. Where the moon is sighted locally the date can differ by a day; you can adjust it in Settings.
+        </p>
       </div>
     </div>
   );

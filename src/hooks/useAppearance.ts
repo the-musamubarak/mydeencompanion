@@ -44,7 +44,7 @@ export function useAppearance(settings: UserSettings): boolean {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
-    root.setAttribute('data-theme', settings.colorTheme || 'emerald');
+    root.setAttribute('data-theme', settings.colorTheme || 'sage');
     if (mode === 'amoled' || mode === 'sepia') root.setAttribute('data-mode', mode);
     else root.removeAttribute('data-mode');
 

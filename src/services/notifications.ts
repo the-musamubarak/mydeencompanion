@@ -96,7 +96,7 @@ export function buildSchedule(settings: UserSettings, from: Date = new Date()): 
           key: `prayer-${dk}-${p.name}`,
           id: idBase(i),
           category: 'prayer',
-          title: `🕌 ${p.name} — ${PRAYER_ARABIC[p.name]}`,
+          title: `${p.name} — ${PRAYER_ARABIC[p.name]}`,
           body: `حان وقت صلاة ${PRAYER_ARABIC[p.name]} • It's time for ${p.name} prayer`,
           at: p.time,
         });
@@ -111,7 +111,7 @@ export function buildSchedule(settings: UserSettings, from: Date = new Date()): 
           key: `azkar-${dk}-morning`,
           id: CATEGORY_BASE.azkar * 1_000_000 + offset * 1_000 + 1,
           category: 'azkar',
-          title: '☀️ أذكار الصباح • Morning Azkar',
+          title: 'أذكار الصباح • Morning Azkar',
           body: 'Start your day with the remembrance of Allah',
           at: morning,
         });
@@ -120,7 +120,7 @@ export function buildSchedule(settings: UserSettings, from: Date = new Date()): 
           key: `azkar-${dk}-evening`,
           id: CATEGORY_BASE.azkar * 1_000_000 + offset * 1_000 + 2,
           category: 'azkar',
-          title: '🌙 أذكار المساء • Evening Azkar',
+          title: 'أذكار المساء • Evening Azkar',
           body: 'End your day with the remembrance of Allah',
           at: evening,
         });
@@ -134,7 +134,7 @@ export function buildSchedule(settings: UserSettings, from: Date = new Date()): 
           key: `quran-${dk}`,
           id: CATEGORY_BASE.quran * 1_000_000 + offset * 1_000 + 1,
           category: 'quran',
-          title: '📖 القرآن الكريم • Quran',
+          title: 'القرآن الكريم • Quran',
           body: readToday
             ? 'Continue your Quran journey — اقرأ المزيد'
             : 'Take a moment to read the Quran today — لا تنسَ وردك',
@@ -261,7 +261,7 @@ export async function sendTestNotification(): Promise<boolean> {
   const ok = await requestNotificationPermission();
   if (!ok) return false;
   const item = {
-    title: '🔔 تجربة الإشعارات • Test notification',
+    title: 'تجربة الإشعارات • Test notification',
     body: 'Notifications are working. بارك الله فيك',
     category: 'azkar' as NotificationCategory,
   };
