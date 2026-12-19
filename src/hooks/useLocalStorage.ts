@@ -34,7 +34,7 @@ export function useLocalStorage<T>(
   return [storedValue, setValue];
 }
 
-export type ColorTheme = 'sage' | 'emerald' | 'ocean' | 'royal' | 'sunset' | 'rose' | 'midnight';
+export type ColorTheme = 'teal' | 'sage' | 'emerald' | 'ocean' | 'royal' | 'sunset' | 'rose' | 'midnight';
 export type ThemeMode = 'auto' | 'light' | 'dark' | 'amoled' | 'sepia';
 export type ReaderLeading = 'compact' | 'normal' | 'relaxed';
 export type ReaderMode = 'verses' | 'mushaf';
@@ -76,6 +76,8 @@ export interface UserSettings {
   nightModeSchedule: { enabled: boolean; start: string; end: string };
   lastAzkarResetDate?: string; // Date when azkar was last reset
   lastAzkarResetHour?: number; // Hour when azkar was last reset
+  /** Bumped when the default look changes, so existing installs move to it once. */
+  themeRevision?: number;
   hasCompletedTutorial?: boolean; // Whether user has completed the app tutorial
   showTransliteration: boolean; // Show transliteration alongside Arabic text
   // Adhan settings
@@ -153,12 +155,15 @@ export const defaultSettings: UserSettings = {
   eveningAzkarTime: '18:00',
   quranReminderEnabled: true,
   quranReminderTime: '20:00',
-  colorTheme: 'sage',
+  colorTheme: 'emerald',
+  themeRevision: 4,
 };
 
 export function useUserSettings() {
-  return useLocalStorage<UserSettings>('quran-app-settings', defaultSettings, (stored) => ({
-    ...defaultSettings,
-    ...(stored as Partial<UserSettings>),
-  }));
+  return useLocalStorage<UserSettings>('quran-app-settings', defaultSettings, (stored) => {
+    const merged = { ...defaultSettings, ...(stored as Partial<UserSettings>) };
+    // Majestic Emerald became the default look (revision 4): move existing installs to it once; they can change it after.
+    if ((merged.themeRevision ?? 0) < 4) return { ...merged, colorTheme: 'emerald' as ColorTheme, themeRevision: 4 };
+    return merged;
+  });
 }
