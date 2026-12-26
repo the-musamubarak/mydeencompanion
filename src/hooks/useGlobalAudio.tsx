@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useRef, useCallback, useEffect } from 'react';
 import { getAudioUrl, getSurahMeta, fetchSurah } from '@/services/quranService';
+import { findOfflineAudioUrl } from '@/hooks/useOfflineAudio';
+import { playbackClock } from '@/hooks/playbackClock';
 
 // 'none' = play all ayahs then stop, 'one' = repeat current ayah, 'surah' = repeat entire surah, 'continuous' = go to next surah
 export type RepeatMode = 'none' | 'one' | 'surah' | 'continuous';
@@ -13,10 +15,11 @@ interface AudioState {
   currentSurah: number | null;
   surahName: string;
   totalAyahs: number;
-  currentTime: number;
   duration: number;
   repeatMode: RepeatMode;
   playbackSpeed: number;
+  /** Message to show when the current ayah could not be played; null when all is well. */
+  error: string | null;
 }
 
 interface GlobalAudioContextType {
@@ -33,6 +36,8 @@ interface GlobalAudioContextType {
   cycleRepeatMode: () => void;
   cycleSpeed: () => void;
   setReciter: (reciterId: string) => void;
+  /** Try the current ayah again after an error. */
+  retry: () => void;
   currentReciter: string;
 }
 
@@ -51,10 +56,10 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
     currentSurah: null,
     surahName: '',
     totalAyahs: 0,
-    currentTime: 0,
     duration: 0,
     repeatMode: repeatModeSetting || 'continuous', // Default to continuous - plays next surah
     playbackSpeed: 1,
+    error: null,
   });
 
   // Sync repeat mode from settings - always update when setting changes
@@ -64,8 +69,10 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
     }
   }, [repeatModeSetting]);
 
-  const [currentReciter, setCurrentReciter] = useState('ar.alafasy');
+  const [currentReciter, setCurrentReciter] = useState('alafasy');
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Handle of the animation-frame loop that publishes the playback position (see playAyahInternal).
+  const clockRef = useRef(0);
   
   // Use refs for values needed in callbacks to avoid stale closures
   const stateRef = useRef(state);
@@ -79,6 +86,33 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
     reciterRef.current = currentReciter;
   }, [currentReciter]);
 
+  // The next ayah, loaded in advance while the current one plays, so the reciter flows on without a gap.
+  const preloadRef = useRef<{ key: string; audio: HTMLAudioElement; objectUrl: string | null } | null>(null);
+  // Object URL of the downloaded file now playing, released when the next ayah starts.
+  const objectUrlRef = useRef<string | null>(null);
+  // Increases on every play request, so a slow lookup for an earlier tap never starts over a newer one.
+  const requestRef = useRef(0);
+
+  /** Downloaded file if there is one, otherwise the stream. */
+  const resolveSource = useCallback(async (surahNumber: number, ayahNumber: number, reciterId: string) => {
+    const objectUrl = await findOfflineAudioUrl(surahNumber, ayahNumber, reciterId);
+    return { url: objectUrl ?? getAudioUrl(surahNumber, ayahNumber, reciterId), objectUrl };
+  }, []);
+
+  const preloadNext = useCallback(async (surahNumber: number, ayahNumber: number, totalAyahs: number, reciterId: string) => {
+    if (ayahNumber >= totalAyahs) return;
+    const key = `${reciterId}:${surahNumber}:${ayahNumber + 1}`;
+    if (preloadRef.current?.key === key) return;
+    if (preloadRef.current?.objectUrl) URL.revokeObjectURL(preloadRef.current.objectUrl);
+    preloadRef.current = null;
+    const { url, objectUrl } = await resolveSource(surahNumber, ayahNumber + 1, reciterId);
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.src = url;
+    audio.load();
+    preloadRef.current = { key, audio, objectUrl };
+  }, [resolveSource]);
+
   const playAyahInternal = useCallback(async (
     surahNumber: number,
     ayahNumber: number,
@@ -86,38 +120,84 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
     totalAyahs: number,
     reciterId: string
   ) => {
-    const audioUrl = getAudioUrl(surahNumber, ayahNumber, reciterId);
-    
+    const request = ++requestRef.current;
+
     // Clean up previous audio
+    cancelAnimationFrame(clockRef.current);
+    clockRef.current = 0;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.onended = null;
       audioRef.current.ontimeupdate = null;
+      audioRef.current.onplaying = null;
+      audioRef.current.onseeked = null;
       audioRef.current.onloadedmetadata = null;
       audioRef.current.onerror = null;
     }
-    
-    const audio = new Audio(audioUrl);
+    setState(prev => ({
+      ...prev,
+      currentAyah: ayahNumber,
+      currentSurah: surahNumber,
+      surahName,
+      totalAyahs,
+      isLoading: true,
+      duration: 0,
+      error: null,
+    }));
+
+    // Use the preloaded element when it is this ayah; otherwise find the downloaded file or stream.
+    const key = `${reciterId}:${surahNumber}:${ayahNumber}`;
+    let audio: HTMLAudioElement;
+    let objectUrl: string | null;
+    if (preloadRef.current?.key === key) {
+      ({ audio, objectUrl } = preloadRef.current);
+      preloadRef.current = null;
+    } else {
+      const source = await resolveSource(surahNumber, ayahNumber, reciterId);
+      if (request !== requestRef.current) {
+        if (source.objectUrl) URL.revokeObjectURL(source.objectUrl);
+        return; // a newer tap took over while we looked
+      }
+      audio = new Audio(source.url);
+      objectUrl = source.objectUrl;
+    }
+    if (objectUrlRef.current && objectUrlRef.current !== objectUrl) URL.revokeObjectURL(objectUrlRef.current);
+    objectUrlRef.current = objectUrl;
     audio.playbackRate = stateRef.current.playbackSpeed;
     
+    // Browsers fire `timeupdate` only about 4 times a second, which is too coarse for word-by-word highlighting
+    // (a word lasts 0.3 to 0.6 s). While playing, publish the position on every animation frame instead. It goes to
+    // the playback clock, not React state, so only the verse being recited re-renders.
+    playbackClock.set(0);
+    const publish = () => {
+      if (audioRef.current === audio) playbackClock.set(audio.currentTime);
+    };
+    const tick = () => {
+      clockRef.current = 0;
+      if (audio.paused || audio.ended) return;
+      publish();
+      clockRef.current = requestAnimationFrame(tick);
+    };
+    audio.onplaying = () => {
+      publish();
+      if (!clockRef.current) clockRef.current = requestAnimationFrame(tick);
+    };
+    audio.onseeked = publish;
+    // Backup for environments where animation frames are throttled (hidden tab, some webviews)
     audio.ontimeupdate = () => {
-      setState(prev => ({ ...prev, currentTime: audio.currentTime }));
+      if (!clockRef.current) publish();
     };
     
     audio.onloadedmetadata = () => {
       setState(prev => ({ ...prev, duration: audio.duration, isLoading: false }));
     };
+    if (audio.readyState >= 1 && Number.isFinite(audio.duration)) {
+      setState(prev => ({ ...prev, duration: audio.duration }));
+    }
     
     audio.onended = () => {
       const currentState = stateRef.current;
       const reciter = reciterRef.current;
-      
-      console.log('Audio ended:', { 
-        repeatMode: currentState.repeatMode, 
-        currentAyah: currentState.currentAyah, 
-        totalAyahs: currentState.totalAyahs,
-        currentSurah: currentState.currentSurah
-      });
       
       if (currentState.repeatMode === 'one' && audioRef.current) {
         // Repeat current ayah
@@ -179,31 +259,32 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
       }
     };
     
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const failMessage = offline
+      ? "You're offline and this ayah isn't downloaded. Connect, or download the surah to listen offline."
+      : "Couldn't load this ayah. Check your connection and try again.";
+
     audio.onerror = () => {
-      setState(prev => ({ ...prev, isLoading: false, isPlaying: false }));
-      console.error('Audio failed to load');
+      if (request !== requestRef.current) return;
+      setState(prev => ({ ...prev, isLoading: false, isPlaying: false, error: failMessage }));
+      console.error('Audio failed to load', audio.src);
     };
-    
+
     audioRef.current = audio;
-    setState(prev => ({
-      ...prev,
-      currentAyah: ayahNumber,
-      currentSurah: surahNumber,
-      surahName,
-      totalAyahs,
-      isLoading: true,
-      currentTime: 0,
-      duration: 0,
-    }));
-    
+
     try {
       await audio.play();
-      setState(prev => ({ ...prev, isPlaying: true, isLoading: false }));
+      if (request !== requestRef.current) return;
+      setState(prev => ({ ...prev, isPlaying: true, isLoading: false, error: null }));
+      preloadNext(surahNumber, ayahNumber, totalAyahs, reciterId).catch(() => undefined);
     } catch (err) {
+      if (request !== requestRef.current) return;
       console.error('Failed to play audio:', err);
-      setState(prev => ({ ...prev, isLoading: false }));
+      // NotAllowedError means autoplay was blocked (no tap yet): not a fault the user needs to read about.
+      const blocked = err instanceof DOMException && err.name === 'NotAllowedError';
+      setState(prev => ({ ...prev, isLoading: false, isPlaying: false, error: blocked ? null : failMessage }));
     }
-  }, []);
+  }, [resolveSource, preloadNext]);
 
   const playAyah = useCallback(async (
     surahNumber: number,
@@ -229,6 +310,8 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
   }, [state.isPlaying]);
 
   const stopAudio = useCallback(() => {
+    requestRef.current++;
+    playbackClock.set(0);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
@@ -238,7 +321,6 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
       isPlaying: false,
       currentAyah: null,
       currentSurah: null,
-      currentTime: 0,
       duration: 0,
     }));
   }, []);
@@ -294,7 +376,7 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
   const seekTo = useCallback((time: number) => {
     if (audioRef.current) {
       audioRef.current.currentTime = time;
-      setState(prev => ({ ...prev, currentTime: time }));
+      playbackClock.set(time);
     }
   }, []);
 
@@ -328,6 +410,13 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
     setCurrentReciter(reciterId);
   }, []);
 
+  const retry = useCallback(() => {
+    const st = stateRef.current;
+    if (st.currentSurah && st.currentAyah) {
+      playAyahInternal(st.currentSurah, st.currentAyah, st.surahName, st.totalAyahs, reciterRef.current);
+    }
+  }, [playAyahInternal]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -335,6 +424,8 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
         audioRef.current.pause();
         audioRef.current = null;
       }
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      if (preloadRef.current?.objectUrl) URL.revokeObjectURL(preloadRef.current.objectUrl);
     };
   }, []);
 
@@ -353,6 +444,7 @@ export function GlobalAudioProvider({ children, repeatModeSetting }: GlobalAudio
       cycleRepeatMode,
       cycleSpeed,
       setReciter,
+      retry,
       currentReciter,
     }}>
       {children}

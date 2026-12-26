@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Deen Companion — new design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Amiri+Quran&display=block" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6FB; --surface:#FFFFFF; --ink:#101935; --ink-2:#4A5372; --ink-3:#8A92AD; --line:#E2E6F1;
+  --lapis:#2340A0; --lapis-2:#3557C8; --lapis-soft:#E6EBFA;
+  --turq:#129E9A; --turq-soft:#DDF3F1;
+  --saffron:#F4B740; --saffron-soft:#FDF0D2;
+  --rose:#C9567A; --rose-soft:#F8E3EA;
+  --sky-fajr:linear-gradient(170deg,#262A6E 0%,#7B4A8E 45%,#E07D86 78%,#F7B98C 100%);
+  --sky-dhuhr:linear-gradient(175deg,#1554C8 0%,#2F86E6 50%,#8CCBF5 100%);
+  --sky-asr:linear-gradient(172deg,#1F4FB4 0%,#5D86D8 38%,#F0A64A 82%,#F7C46A 100%);
+  --sky-maghrib:linear-gradient(172deg,#2C1650 0%,#8A2F62 45%,#E2574F 75%,#F59E5B 100%);
+  --sky-isha:linear-gradient(175deg,#050820 0%,#0E1845 55%,#1F2D72 100%);
+  --r-sm:12px; --r-md:18px; --r-lg:28px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#DCE1EE}
+body{font-family:'Readex Pro',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
+.ar{font-family:'Amiri Quran',serif;direction:rtl}
+
+/* gallery */
+.gallery{display:flex;gap:40px;padding:48px;flex-wrap:wrap;align-items:flex-start}
+.frame{width:390px;height:844px;flex:none;position:relative;overflow:hidden;border-radius:44px;background:var(--paper);box-shadow:0 30px 60px -20px rgba(16,25,53,.35)}
+.solo .gallery{padding:0;gap:0}
+.solo .frame{border-radius:0;box-shadow:none}
+.solo .frame:not(.show){display:none}
+
+/* status bar */
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-size:14px;font-weight:600;position:relative;z-index:3}
+.status .dots{display:flex;gap:6px;align-items:center}
+.status i{display:block;width:17px;height:10px;border-radius:3px;border:1.5px solid currentColor;position:relative}
+.status i::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.on-dark{color:#fff}
+
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- HOME ---------- */
+.sky{position:relative;color:#fff;padding:0 22px 96px}
+.sky.asr{background:var(--sky-asr)}
+.sky.isha{background:var(--sky-isha)}
+.sky.fajr{background:var(--sky-fajr)}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:6px 0 18px}
+.place{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:500;opacity:.95}
+.place svg{width:18px;height:18px}
+.iconbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+.greet{font-size:15px;opacity:.85;font-weight:400}
+.next{margin-top:6px;display:flex;align-items:flex-end;justify-content:space-between}
+.next h1{font-size:76px;line-height:.9;font-weight:600;letter-spacing:-.035em}
+.next .arname{font-family:'Amiri Quran',serif;font-size:30px;line-height:1;opacity:.9;padding-bottom:6px}
+.countdown{margin-top:14px;font-size:19px;font-weight:400}
+.countdown b{font-weight:600}
+.countdown span{opacity:.8}
+.arc{display:block;margin:22px -6px 0;width:calc(100% + 12px);height:150px;overflow:visible}
+.arc text{font-family:'Readex Pro';font-size:11.5px;fill:rgba(255,255,255,.92)}
+
+.sheet{position:relative;margin-top:-72px;padding:0 16px;z-index:2}
+.continue{background:var(--surface);border-radius:var(--r-lg);padding:18px 18px 18px 20px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;box-shadow:0 14px 30px -14px rgba(16,25,53,.28)}
+.continue .k{font-size:13px;color:var(--ink-2)}
+.continue h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.continue .sub{font-size:13px;color:var(--ink-3);grid-column:1}
+.bar{grid-column:1/3;height:6px;border-radius:6px;background:var(--lapis-soft);margin-top:12px;overflow:hidden}
+.bar b{display:block;height:100%;width:49%;background:var(--lapis);border-radius:6px}
+.play{width:52px;height:52px;border-radius:50%;background:var(--lapis);color:#fff;display:grid;place-items:center;grid-row:1/4;grid-column:2}
+.play svg{width:22px;height:22px;fill:#fff;stroke:none}
+
+.shortcuts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:22px 4px 0;text-align:center}
+.sc .tile{width:60px;height:60px;border-radius:20px;margin:0 auto 8px;display:grid;place-items:center}
+.sc span{font-size:13px;font-weight:500;color:var(--ink)}
+.t-lapis{background:var(--lapis-soft);color:var(--lapis)}
+.t-turq{background:var(--turq-soft);color:var(--turq)}
+.t-saff{background:var(--saffron-soft);color:#B07A0C}
+.t-rose{background:var(--rose-soft);color:var(--rose)}
+
+.votd{margin:26px 6px 0;padding-top:20px;border-top:1px solid var(--line)}
+.votd .head{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--ink-2)}
+.votd .head a{color:var(--lapis);font-weight:500;text-decoration:none}
+.votd .ar{font-size:25px;line-height:1.95;margin-top:10px;text-align:right}
+.votd p.en{font-size:15px;color:var(--ink-2);margin-top:6px;line-height:1.55}
+
+.nav{position:absolute;left:0;right:0;bottom:0;height:84px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:10px 8px 26px;z-index:5}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--ink-3);text-decoration:none;font-weight:500}
+.nav a.on{color:var(--lapis)}
+.nav a.on .pill{background:var(--lapis-soft)}
+.nav .pill{width:56px;height:30px;border-radius:15px;display:grid;place-items:center}
+.nav.dark{background:rgba(12,18,48,.92);border-top-color:rgba(255,255,255,.08)}
+.nav.dark a{color:rgba(255,255,255,.55)}
+.nav.dark a.on{color:#fff}.nav.dark a.on .pill{background:rgba(255,255,255,.14)}
+
+/* dark home */
+.frame.night{background:#0B1030;color:#EEF1FB}
+.night .continue{background:#151C46;box-shadow:none;color:#EEF1FB}
+.night .continue .k,.night .continue .sub{color:#A9B2D6}
+.night .bar{background:rgba(255,255,255,.1)}.night .bar b{background:var(--saffron)}
+.night .play{background:var(--saffron)} .night .play svg{fill:var(--ink)}
+.night .sc span{color:#EEF1FB}
+.night .t-lapis{background:rgba(91,124,232,.18);color:#9DB3FF}
+.night .t-turq{background:rgba(18,158,154,.2);color:#5ED9D3}
+.night .t-saff{background:rgba(244,183,64,.16);color:var(--saffron)}
+.night .t-rose{background:rgba(201,86,122,.2);color:#F09AB5}
+.night .votd{border-top-color:rgba(255,255,255,.1)} .night .votd .head{color:#A9B2D6} .night .votd .head a{color:var(--saffron)}
+.night .votd p.en{color:#C4CBE6}
+.stars{position:absolute;inset:0;pointer-events:none}
+
+/* ---------- READER ---------- */
+.rhead{display:grid;grid-template-columns:42px 1fr 42px 42px;align-items:center;gap:4px;padding:4px 12px 10px}
+.rhead .t{ text-align:center}
+.rhead .t b{display:block;font-size:17px;font-weight:600}
+.rhead .t small{font-size:12.5px;color:var(--ink-3)}
+.ghost{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.sprog{height:3px;background:var(--line);margin:0 0 4px}.sprog b{display:block;height:100%;width:1.2%;background:var(--lapis)}
+.verses{padding:8px 16px 0}
+.verse{padding:18px 4px 20px;border-bottom:1px solid var(--line)}
+.verse.past{opacity:.5}
+.verse .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.medal{width:34px;height:34px;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--lapis);position:relative}
+.medal::before{content:"";position:absolute;inset:4px;border:1.6px solid currentColor;border-radius:6px;transform:rotate(45deg)}
+.medal::after{content:"";position:absolute;inset:4px;border:1.6px solid currentColor;border-radius:6px}
+.verse .acts{display:flex;gap:2px;color:var(--ink-3)}
+.verse .acts svg{width:19px;height:19px}
+.verse .acts span{width:36px;height:36px;display:grid;place-items:center}
+.verse .ar{font-size:29px;line-height:2.15;text-align:right;color:var(--ink)}
+.verse.active{background:var(--surface);border-radius:var(--r-lg);border-bottom:none;padding:18px 18px 20px;margin:10px -4px;box-shadow:0 0 0 1.5px var(--lapis-soft),0 18px 34px -20px rgba(35,64,160,.45)}
+.verse.active .ar .w{color:var(--ink-3);transition:none}
+.verse.active .ar .w.done{color:var(--ink)}
+.verse.active .ar .w.now{background:var(--saffron);color:var(--ink);border-radius:12px;padding:0 7px;box-shadow:0 4px 12px -4px rgba(244,183,64,.8)}
+.tr{font-size:14.5px;color:var(--ink-2);font-style:italic;line-height:1.7;margin-top:6px}
+.tr .now{font-style:normal;font-weight:600;color:var(--ink);background:linear-gradient(transparent 62%,var(--saffron) 62%,var(--saffron) 92%,transparent 92%)}
+.en{font-size:15.5px;line-height:1.6;margin-top:10px;color:var(--ink)}
+.basm{text-align:center;padding:14px 0 6px;font-size:26px;color:var(--lapis)}
+
+.player{position:absolute;left:12px;right:12px;bottom:22px;background:var(--ink);color:#fff;border-radius:26px;padding:14px 16px 14px;z-index:6;box-shadow:0 20px 40px -14px rgba(16,25,53,.6)}
+.player .row{display:flex;align-items:center;gap:12px}
+.avatar{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--lapis-2),var(--turq));display:grid;place-items:center;font-weight:600;font-size:14px}
+.player .who{flex:1;min-width:0}
+.player .who b{font-size:14.5px;font-weight:500;display:block}
+.player .who small{font-size:12.5px;color:#A9B2D6}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--saffron);margin-left:6px}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--saffron)}
+.pbtn{width:46px;height:46px;border-radius:50%;background:var(--saffron);display:grid;place-items:center}
+.pbtn svg{fill:var(--ink);stroke:none;width:20px;height:20px}
+.ctrl{color:#fff;opacity:.85}
+.prog{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:11.5px;color:#A9B2D6;font-variant-numeric:tabular-nums}
+.prog .track{flex:1;height:4px;background:rgba(255,255,255,.15);border-radius:4px;position:relative}
+.prog .track b{position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--saffron);border-radius:4px}
+.prog .track b::after{content:"";position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:#fff}
+
+/* ---------- PRAYER TIMES ---------- */
+.pt-sky{background:var(--sky-asr);color:#fff;padding:0 20px 22px}
+.pt-head{display:flex;align-items:center;gap:10px;padding:4px 0 6px}
+.pt-head h2{font-size:19px;font-weight:600;flex:1}
+.datebar{display:flex;justify-content:space-between;align-items:center;font-size:14px;opacity:.92;margin-top:4px}
+.datebar .hij{font-family:'Readex Pro'}
+.list{padding:14px 16px 0}
+.prow{display:grid;grid-template-columns:44px 1fr auto 40px;align-items:center;gap:12px;padding:13px 12px;border-radius:18px}
+.prow + .prow{margin-top:2px}
+.prow .pi{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.prow b{font-size:16.5px;font-weight:500;display:block}
+.prow small{font-family:'Amiri Quran';font-size:15px;color:var(--ink-3);line-height:1}
+.prow .time{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+.prow .bell{color:var(--ink-3);display:grid;place-items:center}
+.prow.done{opacity:.45}
+.prow.now{background:var(--surface);box-shadow:0 12px 28px -16px rgba(16,25,53,.35)}
+.prow.now .time{color:var(--lapis);font-weight:600}
+.prow.now .bell{color:var(--lapis)}
+.prow .tag{font-size:12px;color:var(--lapis);font-weight:500}
+.pi.fajr{background:linear-gradient(160deg,#4B3F8F,#E58B87)}
+.pi.sun{background:linear-gradient(160deg,#F7B98C,#FDE2B8)}
+.pi.dhuhr{background:linear-gradient(160deg,#1E6FD9,#8CCBF5)}
+.pi.asr{background:linear-gradient(160deg,#5D86D8,#F2AE52)}
+.pi.maghrib{background:linear-gradient(160deg,#8A2F62,#F59E5B)}
+.pi.isha{background:linear-gradient(160deg,#050820,#2A3A88)}
+.pi svg{color:#fff;width:20px;height:20px}
+.settings{margin:16px 16px 0;padding:16px 4px 0;border-top:1px solid var(--line)}
+.settings .lbl{font-size:13px;color:var(--ink-2);margin-bottom:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--lapis-soft);border-radius:14px;padding:4px;font-size:14px;text-align:center}
+.seg span{padding:8px 0;border-radius:11px;color:var(--ink-2)}
+.seg span.on{background:var(--surface);color:var(--lapis);font-weight:600;box-shadow:0 2px 6px rgba(16,25,53,.08)}
+.chiprow{display:flex;gap:8px;margin-top:14px}
+.chip{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--ink-2)}
+.chip b{display:block;color:var(--ink);font-weight:500;font-size:14px}
+
+/* ---------- ONBOARDING ---------- */
+.ob{background:var(--sky-fajr);height:100%;color:#fff;display:flex;flex-direction:column;padding:0 26px 40px;position:relative}
+.ob .mark{margin-top:70px;width:84px;height:84px}
+.ob h1{font-size:40px;line-height:1.05;font-weight:600;letter-spacing:-.03em;margin-top:28px}
+.ob p{font-size:17px;line-height:1.5;opacity:.9;margin-top:16px;max-width:30ch}
+.ob .spacer{flex:1}
+.ob .perm{background:rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:22px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;font-size:14px;line-height:1.45}
+.ob .perm + .perm{margin-top:10px}
+.ob .perm b{display:block;font-size:15.5px;font-weight:500;margin-bottom:2px}
+.btn{display:block;text-align:center;border-radius:18px;padding:17px;font-size:16.5px;font-weight:600;margin-top:20px}
+.btn.primary{background:#fff;color:var(--ink)}
+.btn.link{background:none;color:#fff;font-weight:500;padding:6px;margin-top:10px;opacity:.9}
+
+/* ---------- BRAND ---------- */
+.brand{padding:0 24px;background:var(--surface);height:100%}
+.brand h2{font-size:28px;font-weight:600;letter-spacing:-.02em;margin-top:18px}
+.brand .lead{color:var(--ink-2);font-size:14.5px;margin-top:6px}
+.icons{display:flex;gap:18px;align-items:flex-end;margin-top:22px}
+.icons small{display:block;text-align:center;font-size:11.5px;color:var(--ink-3);margin-top:6px}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:26px}
+.sw > div > div{height:64px;border-radius:14px}
+.sw small{display:block;font-size:11px;color:var(--ink-2);margin-top:6px;line-height:1.3}
+.skies{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:22px}
+.skies div{height:86px;border-radius:14px;display:flex;align-items:flex-end;padding:8px;color:#fff;font-size:11.5px;font-weight:500}
+.spec{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+.spec .big{font-size:44px;font-weight:600;letter-spacing:-.035em;line-height:1}
+.spec .row2{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}
+.spec .ar{font-size:30px;color:var(--lapis)}
+.spec small{color:var(--ink-3);font-size:12px}
+.hl-demo{margin-top:16px;font-size:26px;text-align:right}
+.hl-demo .now{background:var(--saffron);border-radius:12px;padding:0 7px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></symbol>
+    <symbol id="i-hands" viewBox="0 0 24 24"><path d="M8 21v-4.5L4.5 12a2 2 0 0 1 0-2.6L6 8"/><path d="M8 13l2-6a1.5 1.5 0 0 1 2.8.9L12 12"/><path d="M16 21v-4.5l3.5-4.5a2 2 0 0 0 0-2.6L18 8"/><path d="M16 13l-2-6a1.5 1.5 0 0 0-2.8.9"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+    <symbol id="i-beads" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="1.6"/><circle cx="17.3" cy="6.7" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="17.3" cy="17.3" r="1.6"/><circle cx="6.7" cy="6.7" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="6.7" cy="17.3" r="1.6"/><path d="M12 19.5v2.5"/><circle cx="12" cy="19.5" r="1.6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V2M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/></symbol>
+    <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V2M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M16 5l-4 4-4-4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-today" viewBox="0 0 24 24"><path d="M3 18h18"/><path d="M6 18a6 6 0 0 1 12 0"/><path d="M12 6V3M5.6 8.6L4.2 7.2M18.4 8.6l1.4-1.4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-aa" viewBox="0 0 24 24"><path d="M3 18l5-12 5 12M4.8 14h6.4"/><path d="M15 18l3-7 3 7M15.9 16h4.2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 20L9 12l10-8z" fill="currentColor"/><path d="M5 19V5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-belloff" viewBox="0 0 24 24"><path d="M8.7 3A6 6 0 0 1 18 8c0 2.8.5 4.7 1.1 6M17 17H3s3-2 3-9c0-.7.1-1.4.3-2"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M3 3l18 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-loc" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="mark" viewBox="0 0 100 100">
+      <defs>
+        <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3557C8"/><stop offset="1" stop-color="#1A2F7A"/></linearGradient>
+      </defs>
+      <rect width="100" height="100" rx="24" fill="url(#mg)"/>
+      <g transform="translate(50 50)" fill="none" stroke="#F4B740" stroke-width="4.5" stroke-linejoin="round">
+        <rect x="-22" y="-22" width="44" height="44" rx="3"/>
+        <rect x="-22" y="-22" width="44" height="44" rx="3" transform="rotate(45)"/>
+      </g>
+      <circle cx="50" cy="50" r="10" fill="#129E9A"/>
+      <circle cx="54" cy="47" r="8.2" fill="url(#mg)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="gallery">
+
+<!-- ============ HOME (Asr) ============ -->
+<section class="frame" id="home">
+  <div class="sky asr">
+    <div class="status on-dark"><span>2:56</span><span class="dots"><i></i></span></div>
+    <div class="topbar">
+      <div class="place"><svg class="ic"><use href="#i-pin"/></svg>Lagos</div>
+      <div class="iconbtn"><svg class="ic"><use href="#i-search"/></svg></div>
+    </div>
+    <p class="greet">Assalamu alaikum, Abdullah</p>
+    <div class="next"><h1>Asr</h1><span class="arname">العصر</span></div>
+    <p class="countdown">Starts in <b>1 h 12 min</b> <span>at 4:08 pm</span></p>
+    <svg class="arc" data-now="0.68" viewBox="0 0 354 150"></svg>
+  </div>
+  <div class="sheet">
+    <div class="continue">
+      <span class="k">Continue reading</span>
+      <h3>Al-Baqarah</h3>
+      <span class="sub">Ayah 142 of 286</span>
+      <div class="play"><svg><use href="#i-play"/></svg></div>
+      <div class="bar"><b></b></div>
+    </div>
+    <div class="shortcuts">
+      <div class="sc"><div class="tile t-lapis"><svg class="ic"><use href="#i-book"/></svg></div><span>Quran</span></div>
+      <div class="sc"><div class="tile t-turq"><svg class="ic"><use href="#i-hands"/></svg></div><span>Duas</span></div>
+      <div class="sc"><div class="tile t-saff"><svg class="ic"><use href="#i-compass"/></svg></div><span>Qibla</span></div>
+      <div class="sc"><div class="tile t-rose"><svg class="ic"><use href="#i-beads"/></svg></div><span>Tasbeeh</span></div>
+    </div>
+    <div class="votd">
+      <div class="head"><span>Verse for today</span><a>Al-A‘raf 7:56</a></div>
+      <p class="ar">وَٱدْعُوهُ خَوْفًا وَطَمَعًا ۚ إِنَّ رَحْمَتَ ٱللَّهِ قَرِيبٌ مِّنَ ٱلْمُحْسِنِينَ</p>
+    </div>
+  </div>
+  <nav class="nav">
+    <a class="on"><span class="pill"><svg class="ic"><use href="#i-today"/></svg></span>Today</a>
+    <a><span class="pill"><svg class="ic"><use href="#i-book"/></svg></span>Quran</a>
+    <a><span class="pill"><svg class="ic"><use href="#i-hands"/></svg></span>Duas</a>
+    <a><span class="pill"><svg class="ic"><use href="#i-user"/></svg></span>You</a>
+  </nav>
+</section>
+
+<!-- ============ READER ============ -->
+<section class="frame" id="reader">
+  <div class="status"><span>2:56</span><span class="dots"><i></i></span></div>
+  <div class="rhead">
+    <span class="ghost"><svg class="ic"><use href="#i-back"/></svg></span>
+    <span class="t"><b>Al-Baqarah</b><small>The Cow, 286 ayahs</small></span>
+    <span class="ghost"><svg class="ic"><use href="#i-aa"/></svg></span>
+    <span class="ghost"><svg class="ic"><use href="#i-more"/></svg></span>
+  </div>
+  <div class="sprog"><b></b></div>
+  <div class="verses">
+    <div class="verse past">
+      <div class="meta"><span class="medal">2</span></div>
+      <p class="ar">ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ</p>
+    </div>
+    <div class="verse active">
+      <div class="meta"><span class="medal">3</span>
+        <span class="acts"><span><svg class="ic"><use href="#i-bookmark"/></svg></span><span><svg class="ic"><use href="#i-copy"/></svg></span><span><svg class="ic"><use href="#i-share"/></svg></span></span>
+      </div>
+      <p class="ar"><span class="w done">ٱلَّذِينَ</span> <span class="w done">يُؤْمِنُونَ</span> <span class="w now">بِٱلْغَيْبِ</span> <span class="w">وَيُقِيمُونَ</span> <span class="w">ٱلصَّلَوٰةَ</span> <span class="w">وَمِمَّا</span> <span class="w">رَزَقْنَٰهُمْ</span> <span class="w">يُنفِقُونَ</span></p>
+      <p class="tr">allaḏīna yuʾminūna <span class="now">bil-ghaybi</span> wa-yuqīmūna ṣ-ṣalāta wa-mimmā razaqnāhum yunfiqūn</p>
+      <p class="en">Who believe in the Unseen, and establish worship, and spend of that We have bestowed upon them;</p>
+    </div>
+    <div class="verse">
+      <div class="meta"><span class="medal">4</span></div>
+      <p class="ar">وَٱلَّذِينَ يُؤْمِنُونَ بِمَآ أُنزِلَ إِلَيْكَ وَمَآ أُنزِلَ مِن قَبْلِكَ</p>
+    </div>
+  </div>
+  <div class="player">
+    <div class="row">
+      <div class="avatar">MA</div>
+      <div class="who"><b>Mishary Alafasy</b><small>Ayah 3 of 286<span class="badge">Word by word</span></small></div>
+      <span class="ctrl"><svg class="ic"><use href="#i-prev"/></svg></span>
+      <span class="pbtn"><svg><use href="#i-pause"/></svg></span>
+      <span class="ctrl"><svg class="ic"><use href="#i-next"/></svg></span>
+    </div>
+    <div class="prog"><span>0:03</span><span class="track"><b></b></span><span>0:09</span></div>
+  </div>
+</section>
+
+<!-- ============ PRAYER TIMES ============ -->
+<section class="frame" id="prayer">
+  <div class="pt-sky">
+    <div class="status on-dark"><span>2:56</span><span class="dots"><i></i></span></div>
+    <div class="pt-head">
+      <span class="ghost" style="color:#fff"><svg class="ic"><use href="#i-back"/></svg></span>
+      <h2>Prayer times</h2>
+      <div class="place"><svg class="ic"><use href="#i-pin"/></svg>Lagos</div>
+    </div>
+    <svg class="arc" data-now="0.68" data-compact="1" viewBox="0 0 354 150" style="height:128px;margin-top:6px"></svg>
+    <div class="datebar"><span>Monday 21 December</span><span class="hij">11 Rajab 1448</span></div>
+  </div>
+  <div class="list">
+    <div class="prow done"><span class="pi fajr"><svg class="ic"><use href="#i-moon"/></svg></span><span><b>Fajr</b><small>الفجر</small></span><span class="time">5:30</span><span class="bell"><svg class="ic"><use href="#i-bell"/></svg></span></div>
+    <div class="prow done"><span class="pi sun"><svg class="ic" style="color:#B0640C"><use href="#i-sunrise"/></svg></span><span><b>Sunrise</b><small>الشروق</small></span><span class="time">6:48</span><span class="bell"><svg class="ic"><use href="#i-belloff"/></svg></span></div>
+    <div class="prow done"><span class="pi dhuhr"><svg class="ic"><use href="#i-sun"/></svg></span><span><b>Dhuhr</b><small>الظهر</small></span><span class="time">12:46</span><span class="bell"><svg class="ic"><use href="#i-bell"/></svg></span></div>
+    <div class="prow now"><span class="pi asr"><svg class="ic"><use href="#i-sun"/></svg></span><span><b>Asr</b><span class="tag">in 1 h 12 min</span></span><span class="time">4:08</span><span class="bell"><svg class="ic"><use href="#i-bell"/></svg></span></div>
+    <div class="prow"><span class="pi maghrib"><svg class="ic"><use href="#i-sunset"/></svg></span><span><b>Maghrib</b><small>المغرب</small></span><span class="time">6:44</span><span class="bell"><svg class="ic"><use href="#i-bell"/></svg></span></div>
+    <div class="prow"><span class="pi isha"><svg class="ic"><use href="#i-moon"/></svg></span><span><b>Isha</b><small>العشاء</small></span><span class="time">7:56</span><span class="bell"><svg class="ic"><use href="#i-bell"/></svg></span></div>
+  </div>
+  <div class="settings">
+    <p class="lbl">Asr time</p>
+    <div class="seg"><span class="on">Standard</span><span>Hanafi</span></div>
+    <div class="chiprow">
+      <span class="chip">Method<b>Muslim World League</b></span>
+      <span class="chip">Your mosque<b>Adjust minutes</b></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOME (Isha, night) ============ -->
+<section class="frame night" id="night">
+  <div class="sky isha">
+    <svg class="stars" viewBox="0 0 390 420" preserveAspectRatio="none"></svg>
+    <div class="status on-dark"><span>8:31</span><span class="dots"><i></i></span></div>
+    <div class="topbar">
+      <div class="place"><svg class="ic"><use href="#i-pin"/></svg>Lagos</div>
+      <div class="iconbtn"><svg class="ic"><use href="#i-search"/></svg></div>
+    </div>
+    <p class="greet">Assalamu alaikum, Abdullah</p>
+    <div class="next"><h1>Isha</h1><span class="arname">العشاء</span></div>
+    <p class="countdown">Started <b>35 min ago</b> <span>at 7:56 pm</span></p>
+    <svg class="arc" data-now="0.16" data-night="1" viewBox="0 0 354 150"></svg>
+  </div>
+  <div class="sheet">
+    <div class="continue">
+      <span class="k">Before you sleep</span>
+      <h3>Al-Mulk</h3>
+      <span class="sub">30 ayahs, about 9 minutes</span>
+      <div class="play"><svg><use href="#i-play"/></svg></div>
+      <div class="bar"><b style="width:0"></b></div>
+    </div>
+    <div class="shortcuts">
+      <div class="sc"><div class="tile t-lapis"><svg class="ic"><use href="#i-book"/></svg></div><span>Quran</span></div>
+      <div class="sc"><div class="tile t-turq"><svg class="ic"><use href="#i-hands"/></svg></div><span>Duas</span></div>
+      <div class="sc"><div class="tile t-saff"><svg class="ic"><use href="#i-compass"/></svg></div><span>Qibla</span></div>
+      <div class="sc"><div class="tile t-rose"><svg class="ic"><use href="#i-beads"/></svg></div><span>Tasbeeh</span></div>
+    </div>
+    <div class="votd">
+      <div class="head"><span>Evening adhkar</span><a>Open</a></div>
+      <p class="en">12 adhkar, 4 done tonight</p>
+    </div>
+  </div>
+  <nav class="nav dark">
+    <a class="on"><span class="pill"><svg class="ic"><use href="#i-today"/></svg></span>Today</a>
+    <a><span class="pill"><svg class="ic"><use href="#i-book"/></svg></span>Quran</a>
+    <a><span class="pill"><svg class="ic"><use href="#i-hands"/></svg></span>Duas</a>
+    <a><span class="pill"><svg class="ic"><use href="#i-user"/></svg></span>You</a>
+  </nav>
+</section>
+
+<!-- ============ ONBOARDING ============ -->
+<section class="frame" id="welcome">
+  <div class="ob">
+    <div class="status on-dark" style="margin:0 -26px"><span>5:41</span><span class="dots"><i></i></span></div>
+    <svg class="mark"><use href="#mark"/></svg>
+    <h1>Your prayers, the Quran and your duas, together.</h1>
+    <p>Two permissions and you're ready. You can change both later in settings.</p>
+    <div class="spacer"></div>
+    <div class="perm"><svg class="ic"><use href="#i-loc"/></svg><span><b>Location</b>Gives exact prayer times and the Qibla for where you are. It stays on your phone.</span></div>
+    <div class="perm"><svg class="ic"><use href="#i-bell"/></svg><span><b>Notifications</b>Plays the adhan at each prayer time, even when the app is closed.</span></div>
+    <a class="btn primary">Allow and continue</a>
+    <a class="btn link">Choose a city instead</a>
+  </div>
+</section>
+
+<!-- ============ BRAND ============ -->
+<section class="frame" id="brand">
+  <div class="brand">
+    <div class="status"><span></span></div>
+    <h2>My Deen Companion</h2>
+    <p class="lead">Colours from Iznik and Samarkand tilework. The sky changes with each prayer.</p>
+    <div class="icons">
+      <div><svg style="width:96px;height:96px"><use href="#mark"/></svg><small>App icon</small></div>
+      <div><svg style="width:56px;height:56px"><use href="#mark"/></svg><small>Launcher</small></div>
+      <div><svg style="width:32px;height:32px"><use href="#mark"/></svg><small>Small</small></div>
+    </div>
+    <div class="sw">
+      <div><div style="background:var(--lapis)"></div><small>Lapis<br>#2340A0</small></div>
+      <div><div style="background:var(--turq)"></div><small>Turquoise<br>#129E9A</small></div>
+      <div><div style="background:var(--saffron)"></div><small>Saffron<br>#F4B740</small></div>
+      <div><div style="background:var(--ink)"></div><small>Ink<br>#101935</small></div>
+      <div><div style="background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)"></div><small>Paper<br>#F4F6FB</small></div>
+    </div>
+    <div class="skies">
+      <div style="background:var(--sky-fajr)">Fajr</div>
+      <div style="background:var(--sky-dhuhr)">Dhuhr</div>
+      <div style="background:var(--sky-asr)">Asr</div>
+      <div style="background:var(--sky-maghrib)">Maghrib</div>
+      <div style="background:var(--sky-isha)">Isha</div>
+    </div>
+    <div class="spec">
+      <div class="big">Readex Pro</div>
+      <div class="row2"><small>Interface, Latin and Arabic</small><span class="ar">بِسْمِ ٱللَّهِ</span></div>
+      <div class="row2"><small>Quran text: Amiri Quran</small><small>Word highlight: Saffron</small></div>
+      <p class="hl-demo ar">ٱلَّذِينَ يُؤْمِنُونَ <span class="now">بِٱلْغَيْبِ</span></p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+// Show a single screen when ?screen=id is given (used for screenshots)
+const q = new URLSearchParams(location.search).get('screen');
+if (q) { document.body.classList.add('solo'); document.getElementById(q)?.classList.add('show'); }
+
+// Sky arc. By day: the sun's path from sunrise to Maghrib. At night: the moon's path from Maghrib to Fajr.
+document.querySelectorAll('svg.arc').forEach(svg => {
+  const now = +svg.dataset.now, night = !!svg.dataset.night;
+  const ends = night ? ['Maghrib 6:44', 'Fajr 5:30'] : ['Sunrise 6:48', 'Maghrib 6:44'];
+  const marks = night ? [['Isha 7:56', .11], ['Midnight 12:07', .5]] : [['Dhuhr 12:46', .5], ['Asr 4:08', .78]];
+  const x0 = 22, x1 = 332, base = 122, h = 100;
+  const pt = f => [x0 + (x1 - x0) * f, base - h * Math.sin(Math.PI * f)];
+  const path = n => { let d = ''; for (let i = 0; i <= 60; i++) { const [x, y] = pt(n * i / 60); d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return d; };
+  let s = `<path d="${path(1)}" stroke="rgba(255,255,255,.4)" stroke-width="2" stroke-dasharray="2 6" fill="none" stroke-linecap="round"/>`;
+  s += `<path d="${path(now)}" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  s += `<line x1="0" x2="354" y1="${base}" y2="${base}" stroke="rgba(255,255,255,.35)"/>`;
+  s += `<text x="${x0}" y="${base + 20}" text-anchor="start">${ends[0]}</text>`;
+  s += `<text x="${x1}" y="${base + 20}" text-anchor="end">${ends[1]}</text>`;
+  [x0, x1].forEach(x => s += `<circle cx="${x}" cy="${base}" r="4" fill="#fff"/>`);
+  marks.forEach(([label, f]) => {
+    const [x, y] = pt(f);
+    const right = f > .6, left = f < .3;
+    s += `<circle cx="${x}" cy="${y}" r="4.5" fill="${f <= now ? '#fff' : 'rgba(255,255,255,.6)'}"/>`;
+    s += `<text x="${right ? x + 10 : left ? x - 10 : x}" y="${left || right ? y - 10 : y - 14}" text-anchor="${right ? 'start' : left ? 'end' : 'middle'}">${label}</text>`;
+  });
+  const [sx, sy] = pt(now);
+  if (night) {
+    s += `<circle cx="${sx}" cy="${sy}" r="20" fill="rgba(244,227,168,.18)"/><circle cx="${sx}" cy="${sy}" r="11" fill="#F4E3A8"/><circle cx="${sx + 5}" cy="${sy - 4}" r="9.5" fill="#101a4c"/>`;
+  } else {
+    s += `<circle cx="${sx}" cy="${sy}" r="22" fill="rgba(255,236,170,.35)"/><circle cx="${sx}" cy="${sy}" r="11" fill="#FFE7A0"/>`;
+  }
+  svg.innerHTML = s;
+});
+
+// Stars for the Isha sky (fixed seed so screenshots are stable)
+let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+document.querySelectorAll('svg.stars').forEach(svg => {
+  let s = ''; for (let i = 0; i < 60; i++) s += `<circle cx="${rnd() * 390}" cy="${rnd() * 380}" r="${rnd() * 1.2 + .3}" fill="#fff" opacity="${rnd() * .6 + .2}"/>`;
+  svg.innerHTML = s;
+});
+</script>
+</body>
+</html>

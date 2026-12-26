@@ -1,3 +1,4 @@
+import { openShare } from '@/components/ShareSheet';
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RefreshCw, Share2, Copy, ChevronLeft, ChevronRight, BookOpen, Quote } from 'lucide-react';
@@ -10,6 +11,8 @@ import { getSurahMeta } from '@/services/quranService';
 
 interface DailyVerseProps {
   type: 'verse' | 'hadith';
+  /** 'open': no card, a quiet section under a hairline, as on Today. */
+  variant?: 'card' | 'open';
 }
 
 interface DailyItem {
@@ -62,7 +65,7 @@ function getTodaySeed() {
   return year * 10000 + month * 100 + day;
 }
 
-export function DailyWidget({ type }: DailyVerseProps) {
+export function DailyWidget({ type, variant = 'card' }: DailyVerseProps) {
   const [index, setIndex] = useState(0);
   const [todayIndex, setTodayIndex] = useState(0);
 
@@ -117,30 +120,47 @@ export function DailyWidget({ type }: DailyVerseProps) {
     toast({ title: 'Copied', description: `${type === 'verse' ? 'Verse' : 'Hadith'} copied to clipboard` });
   };
 
-  const share = async () => {
+  const share = () => {
     const text = `${currentItem.arabic}\n\n${currentItem.transliteration}\n\n${currentItem.translation}\n\n— ${currentItem.reference}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `Daily ${type === 'verse' ? 'Verse' : 'Hadith'}`, text });
-      } catch {
-        // User dismissed the share sheet; nothing to do.
-      }
-    } else {
-      copyToClipboard();
-    }
+    openShare({ kind: type === 'verse' ? 'Quran' : 'Hadith', arabic: currentItem.arabic, translation: currentItem.translation, reference: currentItem.reference, text });
   };
 
   if (!currentItem) {
-    return <div className="gradient-border min-h-[260px]" aria-busy="true" aria-label="Loading" />;
+    return variant === 'open' ? (
+      <div className="h-40 animate-pulse rounded-2xl bg-muted/60" aria-busy="true" aria-label="Loading" />
+    ) : (
+      <div className="card-premium min-h-[260px]" aria-busy="true" aria-label="Loading" />
+    );
+  }
+
+  if (variant === 'open') {
+    return (
+      <section className="border-t border-border pt-5" aria-labelledby="votd-title">
+        <div className="flex items-baseline justify-between text-sm text-muted-foreground">
+          <h2 id="votd-title" className="text-sm font-normal tracking-normal">
+            {type === 'verse' ? 'Verse for today' : 'Hadith for today'}
+          </h2>
+          <div className="flex gap-1">
+            <button type="button" onClick={nextItem} className="min-h-11 px-2 font-medium text-lapis">Another</button>
+            <button type="button" onClick={share} className="min-h-11 px-2 font-medium text-lapis">Share</button>
+          </div>
+        </div>
+        <p lang="ar" dir="rtl" className="mt-1 text-right font-quran text-[1.6rem] leading-[1.95] text-foreground">
+          {currentItem.arabic}
+        </p>
+        <p className="mt-2 text-[0.95rem] leading-relaxed text-muted-foreground">{currentItem.translation}</p>
+        <p className="mt-2 text-sm font-medium text-lapis">{currentItem.reference}</p>
+      </section>
+    );
   }
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`gradient-border islamic-pattern relative overflow-hidden ${type === 'verse' ? 'p-6' : 'p-5'}`}
+      className={`card-premium relative overflow-hidden ${type === 'verse' ? 'p-6' : 'p-5'}`}
     >
-      <div className="pointer-events-none absolute -top-12 -left-12 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-mint/80 to-transparent" />
       <div className="pointer-events-none absolute -bottom-12 -right-12 h-40 w-40 rounded-full bg-gold/15 blur-3xl" />
       {/* Decorative background */}
       <div className="absolute top-0 right-0 w-32 h-32 opacity-5">
@@ -153,11 +173,11 @@ export function DailyWidget({ type }: DailyVerseProps) {
 
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-foreground flex items-center gap-2">
+        <h3 className="relative font-semibold text-foreground flex items-center gap-2">
           {type === 'verse' ? (
             <>
               <BookOpen className="w-4 h-4 text-primary" />
-              Ayah of the Day
+              Today's Verse
             </>
           ) : (
             <>

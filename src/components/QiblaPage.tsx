@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { KaabaIcon } from '@/components/icons/IslamicIcons';
 import { motion } from 'framer-motion';
-import { ArrowLeft, MapPin, Compass, AlertCircle, RefreshCw } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { MapPin, Compass, AlertCircle, RefreshCw } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { UserSettings } from '@/hooks/useLocalStorage';
 import { Coordinates, Qibla } from 'adhan';
@@ -33,7 +33,6 @@ function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: numbe
 }
 
 export function QiblaPage({ settings }: QiblaPageProps) {
-  const navigate = useNavigate();
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationName, setLocationName] = useState('Getting location...');
   const [qiblaDirection, setQiblaDirection] = useState<number | null>(null);
@@ -134,8 +133,11 @@ export function QiblaPage({ settings }: QiblaPageProps) {
       }
 
       // iOS 13+ requires permission request
+      // Only iOS needs (and allows) this request without a tap. Recent Chrome, and so the Android WebView, also
+      // exposes requestPermission, but calling it without a tap is refused there, which wrongly hid the compass.
       const requestPermission = (DeviceOrientationEvent as unknown as IOSOrientationEvent).requestPermission;
-      if (typeof requestPermission === 'function') {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (isIOS && typeof requestPermission === 'function') {
         try {
           const permissionState = await requestPermission();
           if (permissionState === 'granted') {
@@ -175,27 +177,27 @@ export function QiblaPage({ settings }: QiblaPageProps) {
   const isPointingToQibla = normalizedRotation < 10 || normalizedRotation > 350;
 
   return (
-    <div className="min-h-screen page-backdrop pb-28">
-      {/* Header */}
-      <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="flex items-center justify-between p-4">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div>
-              <h1 className="text-xl font-bold text-foreground">Qibla Direction</h1>
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <MapPin className="w-3 h-3" />
-                <span>{locationName}</span>
-              </div>
-            </div>
-          </div>
-          <Button variant="ghost" size="icon" onClick={getLocation} disabled={isLoading}>
-            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
-          </Button>
-        </div>
-      </div>
+    <div className="min-h-screen bg-background pb-28">
+      <PageHeader
+        title="Qibla"
+        back
+        showSettings={false}
+        actions={
+          <button
+            type="button"
+            onClick={getLocation}
+            disabled={isLoading}
+            aria-label="Find my location again"
+            className="grid h-11 w-11 place-items-center rounded-full text-primary hover:bg-muted disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <RefreshCw className={`h-5 w-5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+          </button>
+        }
+      />
+      <p className="flex items-center justify-center gap-1 text-sm text-muted-foreground">
+        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>{locationName}</span>
+      </p>
 
       <div className="p-4 flex flex-col items-center justify-center min-h-[70vh]">
         {permissionDenied && (

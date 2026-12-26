@@ -22,10 +22,15 @@ export default {
       fontFamily: {
         amiri: ["Amiri", "serif"],
         quran: ["Amiri Quran", "Amiri", "serif"],
-        sans: ["DM Sans", "Amiri", "system-ui", "sans-serif"],
-        display: ["DM Serif Display", "Georgia", "serif"],
+        sans: ["Poppins", "system-ui", "sans-serif"],
+        display: ["Poppins", "system-ui", "sans-serif"],
       },
       colors: {
+        lapis: { DEFAULT: "hsl(var(--lapis))", soft: "hsl(var(--lapis-soft))" },
+        violet: { DEFAULT: "hsl(var(--violet))", deep: "hsl(var(--violet-deep))" },
+        turquoise: { DEFAULT: "hsl(var(--turquoise))", soft: "hsl(var(--turquoise-soft))", strong: "hsl(var(--turquoise-strong))", on: "hsl(var(--on-turquoise))" },
+        saffron: { DEFAULT: "hsl(var(--saffron))", soft: "hsl(var(--saffron-soft))", ink: "hsl(var(--saffron-ink))" },
+        rose: { DEFAULT: "hsl(var(--rose))", soft: "hsl(var(--rose-soft))" },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -78,6 +83,7 @@ export default {
           DEFAULT: "hsl(var(--emerald))",
           light: "hsl(var(--emerald-light))",
         },
+        mint: "hsl(var(--mint))",
         cream: {
           DEFAULT: "hsl(var(--cream))",
           dark: "hsl(var(--cream-dark))",

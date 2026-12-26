@@ -1,39 +1,41 @@
-import { quranRecitationIds } from '@/services/quranService';
-
+/**
+ * Word-level audio timings for the follow-along highlight.
+ *
+ * The timings ship inside the app (public/timings, built by scripts/build-word-timings.mjs from quran-align,
+ * CC BY 4.0), so highlighting works offline and does not depend on any web service. The previous source,
+ * api.quran.com, was deprecated on 2026-12-01 and its replacement needs a secret key that cannot live in an app.
+ *
+ * Each ayah maps to [firstWord, endWord, startMs, endMs] entries: 0-based words, end exclusive.
+ */
 export type VerseSegments = Record<number, number[][]>;
 
-const segmentCache = new Map<string, Promise<VerseSegments>>();
+const cache = new Map<string, Promise<VerseSegments | null>>();
+let available: Promise<Set<string>> | null = null;
+
+const base = () => `${import.meta.env.BASE_URL ?? '/'}timings/`.replace(/\/{2,}/g, '/');
+
+/** Reciters that have exact timings. Others keep the proportional estimate. */
+function reciterIdsWithTimings(): Promise<Set<string>> {
+  available ??= fetch(`${base()}index.json`)
+    .then((r) => (r.ok ? r.json() : { reciters: {} }))
+    .then((j) => new Set<string>(Object.keys(j.reciters ?? {})))
+    .catch(() => new Set<string>());
+  return available;
+}
 
 export function fetchSurahSegments(surahNumber: number, reciterId: string): Promise<VerseSegments | null> {
-  const recitationId = quranRecitationIds[reciterId];
-  if (!recitationId) return Promise.resolve(null);
-
-  const cacheKey = `${surahNumber}:${recitationId}`;
-  const cached = segmentCache.get(cacheKey);
-  if (cached) return cached;
-
-  const request = fetch(
-    `https://api.quran.com/api/v4/verses/by_chapter/${surahNumber}?words=true&per_page=300&audio=${recitationId}`
-  )
-    .then(async (response) => {
-      if (!response.ok) throw new Error(`Segment request failed: ${response.status}`);
-      const data = await response.json();
-      const segments: VerseSegments = {};
-      for (const verse of data.verses ?? []) {
-        const verseNumber = Number(verse.verse_number);
-        if (!verseNumber) continue;
-        segments[verseNumber] = (verse.audio?.segments ?? []).map((segment: (number | string)[]) =>
-          segment.map((value) => Number(value)).filter((value) => Number.isFinite(value))
-        );
-      }
-      return segments;
-    })
-    .catch((error) => {
-      console.warn('Exact word timings unavailable:', error);
-      segmentCache.delete(cacheKey);
-      return {} as VerseSegments;
-    });
-
-  segmentCache.set(cacheKey, request);
-  return request;
+  const key = `${reciterId}:${surahNumber}`;
+  let hit = cache.get(key);
+  if (!hit) {
+    hit = reciterIdsWithTimings()
+      .then((ids) => (ids.has(reciterId) ? fetch(`${base()}${reciterId}/${String(surahNumber).padStart(3, '0')}.json`) : null))
+      .then(async (response) => (response && response.ok ? ((await response.json()) as VerseSegments) : null))
+      .catch((error) => {
+        console.warn('Word timings unavailable, using estimate:', error);
+        cache.delete(key); // allow a retry
+        return null;
+      });
+    cache.set(key, hit);
+  }
+  return hit;
 }

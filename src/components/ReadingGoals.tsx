@@ -1,3 +1,4 @@
+import { effectiveStreak } from '@/services/activity';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Target, BookOpen, Check, Trophy, Flame, ChevronRight, Settings2, X } from 'lucide-react';
@@ -149,7 +150,7 @@ export function ReadingGoals({ settings, onUpdateSettings }: ReadingGoalsProps) 
               <span className="text-sm font-medium text-foreground">Current Streak</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="text-lg font-bold text-primary">{settings.currentStreak || 0}</span>
+              <span className="text-lg font-bold text-primary">{effectiveStreak(settings, new Date())}</span>
               <span className="text-sm text-muted-foreground">days</span>
             </div>
           </div>

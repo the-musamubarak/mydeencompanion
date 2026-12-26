@@ -10,14 +10,12 @@ import {
   Repeat,
   Repeat1,
   Gauge,
-  Volume2,
-  Music
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
 import { useGlobalAudio } from '@/hooks/useGlobalAudio';
-import { getSurahMeta, fetchSurah } from '@/services/quranService';
+import { usePlaybackTime } from '@/hooks/playbackClock';
+import { getSurahMeta, fetchSurah, getReciter } from '@/services/quranService';
 
 export function GlobalAudioPlayer() {
   const navigate = useNavigate();
@@ -31,8 +29,11 @@ export function GlobalAudioPlayer() {
     seekTo,
     cycleRepeatMode,
     cycleSpeed,
+    retry,
     currentReciter,
   } = useGlobalAudio();
+  // A quarter-second step is plenty for the progress bar and keeps this player from re-rendering every frame.
+  const currentTime = usePlaybackTime(state.currentAyah !== null, 0.25);
 
   const formatTime = (time: number) => {
     if (isNaN(time)) return '0:00';
@@ -84,198 +85,112 @@ export function GlobalAudioPlayer() {
   
   if (!shouldShow) return null;
 
-  // If no audio playing but on surah page, show "ready to play" state
-  const showReadyState = !isAudioActive && currentPageSurah;
+  const reciter = getReciter(currentReciter);
+  const initials = reciter.name.split(' ').filter((w) => /^[A-Z]/.test(w)).slice(-2).map((w) => w[0]).join('');
+  const surahNo = isAudioActive ? state.currentSurah : currentPageSurah;
+  const repeatLabel =
+    state.repeatMode === 'continuous' ? 'Then the next surah' : state.repeatMode === 'surah' ? 'Repeat this surah' : state.repeatMode === 'one' ? 'Repeat this ayah' : 'Stop after this surah';
+
+  const ctl = 'grid h-11 w-11 place-items-center rounded-full text-white/85 hover:bg-white/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 
   return (
     <motion.div
       initial={{ y: 100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="fixed bottom-20 left-0 right-0 z-50 px-4"
+      className="fixed bottom-0 left-0 right-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <div className="max-w-lg mx-auto bg-card/95 backdrop-blur-lg border border-border rounded-2xl p-4 shadow-xl">
-        {showReadyState ? (
-          // Ready to play state
-          <>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <Music className="w-4 h-4 text-primary shrink-0" />
-                <span className="text-sm font-medium text-foreground truncate">
-                  {currentPageMeta?.name || 'Surah'} - Ready to play
-                </span>
-              </div>
-            </div>
-            
-            {/* Controls */}
-            <div className="flex items-center justify-center gap-1">
-              {/* Speed */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={cycleSpeed}
-                className="h-9 w-9 relative"
-                title={`Speed: ${state.playbackSpeed}x`}
-              >
-                <Gauge className="w-4 h-4" />
-                <span className="absolute -bottom-0.5 text-[9px] font-bold text-primary">
-                  {state.playbackSpeed}x
-                </span>
-              </Button>
-              
-              {/* Repeat */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={cycleRepeatMode}
-                className={cn("h-9 w-9 relative", "text-primary")}
-                title={`Mode: ${state.repeatMode === 'continuous' ? 'Next Surah (→)' : state.repeatMode === 'surah' ? 'Repeat Surah (S)' : state.repeatMode === 'one' ? 'Repeat Ayah (1)' : 'Stop after Surah'}`}
-              >
-                {state.repeatMode === 'one' ? (
-                  <Repeat1 className="w-4 h-4" />
-                ) : (
-                  <Repeat className="w-4 h-4" />
-                )}
-                <span className="absolute -bottom-0.5 text-[8px] font-bold text-primary">
-                  {state.repeatMode === 'continuous' ? '→' : state.repeatMode === 'surah' ? 'S' : state.repeatMode === 'one' ? '1' : '⏹'}
-                </span>
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => currentPageSurah && playPreviousSurah(currentPageSurah)}
-                disabled={!currentPageSurah || currentPageSurah <= 1}
-                className="h-9 w-9"
-                title="Previous surah"
-              >
-                <SkipBack className="w-4 h-4" />
-              </Button>
-              
-              <Button
-                variant="default"
-                size="icon"
-                onClick={handlePlayFromStart}
-                className="h-12 w-12 rounded-full bg-primary hover:bg-primary/90"
-              >
-                <Play className="w-5 h-5 text-primary-foreground ml-0.5" fill="currentColor" />
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => currentPageSurah && playNextSurah(currentPageSurah)}
-                disabled={!currentPageSurah || currentPageSurah >= 114}
-                className="h-9 w-9"
-                title="Next surah"
-              >
-                <SkipForward className="w-4 h-4" />
-              </Button>
-            </div>
-          </>
-        ) : (
-          // Active playback state
-          <>
-            {/* Now Playing Info */}
-            <div className="flex items-center justify-between mb-3">
-              <button 
-                onClick={() => state.currentSurah && navigate(`/quran/${state.currentSurah}`)}
-                className="flex items-center gap-2 flex-1 min-w-0"
-              >
-                <Volume2 className="w-4 h-4 text-primary shrink-0" />
-                <span className="text-sm font-medium text-foreground truncate">
-                  {state.surahName} - Ayah {state.currentAyah}
-                </span>
-              </button>
-            </div>
-            
-            {/* Progress Bar */}
-            <div className="mb-3">
-              <Slider
-                value={[state.currentTime]}
-                max={state.duration || 100}
-                step={0.1}
-                onValueChange={([value]) => seekTo(value)}
-                className="w-full"
-              />
-              <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                <span>{formatTime(state.currentTime)}</span>
-                <span>{formatTime(state.duration)}</span>
-              </div>
-            </div>
-            
-            {/* Controls */}
-            <div className="flex items-center justify-center gap-1">
-              {/* Speed */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={cycleSpeed}
-                className="h-9 w-9 relative"
-                title={`Speed: ${state.playbackSpeed}x`}
-              >
-                <Gauge className="w-4 h-4" />
-                <span className="absolute -bottom-0.5 text-[9px] font-bold text-primary">
-                  {state.playbackSpeed}x
-                </span>
-              </Button>
-              
-              {/* Repeat */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={cycleRepeatMode}
-                className={cn("h-9 w-9 relative", "text-primary")}
-                title={`Mode: ${state.repeatMode === 'continuous' ? 'Next Surah (→)' : state.repeatMode === 'surah' ? 'Repeat Surah (S)' : state.repeatMode === 'one' ? 'Repeat Ayah (1)' : 'Stop after Surah'}`}
-              >
-                {state.repeatMode === 'one' ? (
-                  <Repeat1 className="w-4 h-4" />
-                ) : (
-                  <Repeat className="w-4 h-4" />
-                )}
-                <span className="absolute -bottom-0.5 text-[8px] font-bold text-primary">
-                  {state.repeatMode === 'continuous' ? '→' : state.repeatMode === 'surah' ? 'S' : state.repeatMode === 'one' ? '1' : '⏹'}
-                </span>
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => playPreviousSurah()}
-                disabled={!state.currentSurah || state.currentSurah <= 1}
-                className="h-9 w-9"
-                title="Previous surah"
-              >
-                <SkipBack className="w-4 h-4" />
-              </Button>
+      {/* The player is always dark (ink), in light and dark mode, so the saffron reads as "now" */}
+      <div
+        className="dark mx-auto max-w-lg rounded-[1.6rem] bg-[#121931] px-4 pb-2.5 pt-3.5 text-white shadow-[0_20px_40px_-14px_rgba(40,14,90,.55)] ring-1 ring-white/5"
+        role="region"
+        aria-label="Recitation player"
+        // The slider's track uses --secondary: a faint white on ink
+        style={{ '--secondary': '0 0% 100% / 0.15' } as React.CSSProperties}
+      >
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className="grid h-[2.6rem] w-[2.6rem] shrink-0 place-items-center rounded-[0.9rem] bg-gradient-to-br from-[#DF98FA] to-[#9055FF] text-sm font-semibold">
+            {initials}
+          </span>
+          <button
+            type="button"
+            onClick={() => surahNo && navigate(`/quran/${surahNo}`)}
+            className="min-w-0 flex-1 text-left"
+          >
+            <span className="block truncate text-[0.92rem] font-medium">
+              {isAudioActive ? `${state.surahName} · Ayah ${state.currentAyah} of ${state.totalAyahs}` : `${currentPageMeta?.name ?? 'Surah'} · Ready to play`}
+            </span>
+            <span className="block truncate text-[0.78rem] text-[#A19CC5]">{reciter.name}</span>
+          </button>
+          <button
+            type="button"
+            onClick={isAudioActive ? togglePlay : handlePlayFromStart}
+            aria-label={isAudioActive && state.isPlaying ? 'Pause' : 'Play'}
+            className="grid h-[2.9rem] w-[2.9rem] shrink-0 place-items-center rounded-full bg-[#F9B091] text-[#240F4F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            {isAudioActive && state.isLoading ? (
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            ) : isAudioActive && state.isPlaying ? (
+              <Pause className="h-5 w-5" fill="currentColor" aria-hidden="true" />
+            ) : (
+              <Play className="ml-0.5 h-5 w-5" fill="currentColor" aria-hidden="true" />
+            )}
+          </button>
+        </div>
 
-              <Button
-                variant="default"
-                size="icon"
-                onClick={togglePlay}
-                className="h-12 w-12 rounded-full bg-primary hover:bg-primary/90"
-              >
-                {state.isLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin text-primary-foreground" />
-                ) : state.isPlaying ? (
-                  <Pause className="w-5 h-5 text-primary-foreground" fill="currentColor" />
-                ) : (
-                  <Play className="w-5 h-5 text-primary-foreground ml-0.5" fill="currentColor" />
-                )}
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => playNextSurah()}
-                disabled={!state.currentSurah || state.currentSurah >= 114}
-                className="h-9 w-9"
-                title="Next surah"
-              >
-                <SkipForward className="w-4 h-4" />
-              </Button>
-            </div>
-          </>
+        {isAudioActive && state.error && (
+          <div role="alert" className="mt-3 flex items-start gap-3 rounded-xl bg-white/10 p-3 text-sm">
+            <span className="flex-1">{state.error}</span>
+            <button type="button" onClick={retry} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#240F4F]">
+              Try again
+            </button>
+          </div>
         )}
+
+        {isAudioActive && (
+          <div className="mt-3 flex items-center gap-2.5 text-[0.72rem] tabular-nums text-[#A19CC5]">
+            <span className="w-8">{formatTime(currentTime)}</span>
+            <Slider
+              value={[currentTime]}
+              max={state.duration || 100}
+              step={0.1}
+              onValueChange={([value]) => seekTo(value)}
+              className="flex-1"
+              aria-label="Position in this ayah"
+            />
+            <span className="w-8 text-right">{formatTime(state.duration)}</span>
+          </div>
+        )}
+
+        <div className="mt-1 flex items-center justify-between">
+          <button type="button" onClick={cycleSpeed} className={cn(ctl, 'flex w-auto items-center px-3 text-xs font-semibold tabular-nums')} aria-label={`Speed ${state.playbackSpeed} times. Change speed`}>
+            <Gauge className="mr-1.5 inline h-4 w-4" aria-hidden="true" />
+            {state.playbackSpeed}×
+          </button>
+          <div className="flex items-center">
+            <button
+              type="button"
+              className={ctl}
+              onClick={() => (isAudioActive ? playPreviousSurah() : currentPageSurah && playPreviousSurah(currentPageSurah))}
+              disabled={!surahNo || surahNo <= 1}
+              aria-label="Previous surah"
+            >
+              <SkipBack className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={ctl}
+              onClick={() => (isAudioActive ? playNextSurah() : currentPageSurah && playNextSurah(currentPageSurah))}
+              disabled={!surahNo || surahNo >= 114}
+              aria-label="Next surah"
+            >
+              <SkipForward className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          <button type="button" onClick={cycleRepeatMode} className={cn(ctl, 'flex w-auto items-center gap-1.5 px-3 text-xs')} aria-label={`${repeatLabel}. Change`}>
+            {state.repeatMode === 'one' ? <Repeat1 className="h-4 w-4" aria-hidden="true" /> : <Repeat className="h-4 w-4" aria-hidden="true" />}
+            <span className="hidden min-[380px]:inline">{repeatLabel}</span>
+          </button>
+        </div>
       </div>
     </motion.div>
   );

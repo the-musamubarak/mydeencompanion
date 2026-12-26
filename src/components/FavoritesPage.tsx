@@ -1,9 +1,12 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Heart, Book, BookOpen, Trash2, ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Heart } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
+import { HadithCard, type HadithCardData } from '@/components/HadithCard';
+import { StarBadge } from '@/components/ui/star-badge';
 import { surahList } from '@/services/quranService';
 import { allHadiths } from '@/data/hadithData';
+import { getAllLibraryHadith } from '@/services/contentLibrary';
 import { UserSettings } from '@/hooks/useLocalStorage';
 
 interface FavoritesPageProps {
@@ -11,146 +14,115 @@ interface FavoritesPageProps {
   onUpdateSettings: (settings: UserSettings) => void;
 }
 
+type Tab = 'verses' | 'surahs' | 'hadith';
+
 export function FavoritesPage({ settings, onUpdateSettings }: FavoritesPageProps) {
-  const navigate = useNavigate();
+  const favoriteVerses = settings.favoriteVerses ?? [];
+  const [tab, setTab] = useState<Tab>(favoriteVerses.length || !(settings.favoriteSurahs ?? []).length ? 'verses' : 'surahs');
+  const [library, setLibrary] = useState<HadithCardData[] | null>(null);
   const favoriteSurahs = settings.favoriteSurahs || [];
   const favoriteHadiths = settings.favoriteHadiths || [];
 
-  const favoritesSurahData = surahList.filter(s => favoriteSurahs.includes(s.id));
-  const favoritesHadithData = allHadiths.filter(h => favoriteHadiths.includes(h.id));
+  // Saved hadith can come from the original hand-picked set or the new library; resolve both.
+  useEffect(() => {
+    if (!favoriteHadiths.length) { setLibrary([]); return; }
+    getAllLibraryHadith()
+      .then((all) => setLibrary(all.map((h) => ({ id: h.id, ar: h.ar, en: h.en, who: h.who, ref: h.ref }))))
+      .catch(() => setLibrary([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [favoriteHadiths.length > 0]);
 
-  const removeFavoriteSurah = (surahId: number) => {
-    onUpdateSettings({
-      ...settings,
-      favoriteSurahs: favoriteSurahs.filter(id => id !== surahId)
-    });
-  };
+  const hadith = useMemo<HadithCardData[]>(() => {
+    const legacy: HadithCardData[] = allHadiths.map((h) => ({ id: h.id, ar: h.arabic, en: h.translation, transliteration: h.transliteration, who: h.narrator, ref: h.source }));
+    const byId = new Map([...legacy, ...(library ?? [])].map((h) => [h.id, h]));
+    return favoriteHadiths.map((id) => byId.get(id)).filter((h): h is HadithCardData => !!h);
+  }, [favoriteHadiths, library]);
 
-  const removeFavoriteHadith = (hadithId: number) => {
-    onUpdateSettings({
-      ...settings,
-      favoriteHadiths: favoriteHadiths.filter(id => id !== hadithId)
-    });
-  };
-
-  const isEmpty = favoritesSurahData.length === 0 && favoritesHadithData.length === 0;
+  const surahs = surahList.filter((s) => favoriteSurahs.includes(s.id));
+  const removeSurah = (id: number) => onUpdateSettings({ ...settings, favoriteSurahs: favoriteSurahs.filter((f) => f !== id) });
+  const removeHadith = (id: number) => onUpdateSettings({ ...settings, favoriteHadiths: favoriteHadiths.filter((f) => f !== id) });
+  const verses = [...favoriteVerses].sort((a, b) => a.surahId - b.surahId || a.verseNumber - b.verseNumber);
+  const removeVerse = (v: { surahId: number; verseNumber: number }) =>
+    onUpdateSettings({ ...settings, favoriteVerses: favoriteVerses.filter((f) => !(f.surahId === v.surahId && f.verseNumber === v.verseNumber)) });
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'verses', label: `Verses (${verses.length})` },
+    { id: 'surahs', label: `Surahs (${surahs.length})` },
+    { id: 'hadith', label: `Hadith (${favoriteHadiths.length})` },
+  ];
 
   return (
-    <div className="min-h-screen page-backdrop pb-28">
-      {/* Header */}
-      <div className="p-4 pt-8 border-b border-border">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Go back">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-            <Heart className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Favorites</h1>
-            <p className="text-muted-foreground">Your saved items</p>
-          </div>
+    <div className="min-h-screen bg-background pb-32">
+      <PageHeader title="Favourites" back />
+      <div className="space-y-4 px-4">
+        <div className="segmented" role="tablist" aria-label="Favourites">
+          {tabs.map((t) => (
+            <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>
+          ))}
         </div>
+
+        {tab === 'verses' && (
+          <ul className="divide-y divide-border">
+            {verses.map((v) => {
+              const s = surahList.find((x) => x.id === v.surahId);
+              if (!s) return null;
+              return (
+                <li key={`${v.surahId}:${v.verseNumber}`} className="flex items-center gap-1 py-1">
+                  <Link to={`/quran/${v.surahId}?ayah=${v.verseNumber}`} className="flex min-w-0 flex-1 items-center gap-3.5 rounded-xl py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="star-number shrink-0" aria-hidden="true">{s.id}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[1rem] font-medium text-foreground">{s.name}</span>
+                      <span className="block text-[0.72rem] font-medium uppercase tracking-wide text-muted-foreground">Ayah {v.verseNumber} of {s.versesCount}</span>
+                    </span>
+                    <span className="font-quran text-[1.3rem] text-violet-deep" lang="ar">{s.arabicName}</span>
+                  </Link>
+                  <button type="button" onClick={() => removeVerse(v)} aria-label={`Remove ${s.name} ayah ${v.verseNumber} from favourites`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-destructive hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Heart className="h-5 w-5" fill="currentColor" strokeWidth={1.6} />
+                  </button>
+                </li>
+              );
+            })}
+            {verses.length === 0 && <EmptyState text="No favourite verses yet. Tap the heart on any verse while you read." to="/quran" cta="Open the Quran" />}
+          </ul>
+        )}
+
+        {tab === 'surahs' && (
+          <ul className="space-y-3">
+            {surahs.map((s) => (
+              <li key={s.id} className="card-premium flex items-center">
+                <Link to={`/quran/${s.id}`} className="flex min-w-0 flex-1 items-center gap-3.5 p-4 focus-visible:outline-none focus-visible:bg-accent/40">
+                  <StarBadge n={s.id} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[1.05rem] text-foreground">{s.name}</span>
+                    <span className="block text-sm text-muted-foreground">{s.versesCount} verses</span>
+                  </span>
+                  <span className="font-quran text-2xl text-primary" lang="ar">{s.arabicName}</span>
+                </Link>
+                <button type="button" onClick={() => removeSurah(s.id)} aria-label={`Remove ${s.name} from favourites`} className="flex h-14 w-14 shrink-0 items-center justify-center text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  <Heart className="h-6 w-6" fill="currentColor" strokeWidth={1.6} />
+                </button>
+              </li>
+            ))}
+            {surahs.length === 0 && <EmptyState text="No favourite surahs yet. Tap the heart next to a surah in The Quran." to="/quran" cta="Browse the Quran" />}
+          </ul>
+        )}
+
+        {tab === 'hadith' && (
+          <div className="space-y-3">
+            {hadith.map((h) => <HadithCard key={h.id} hadith={h} favourite onToggleFavourite={removeHadith} />)}
+            {hadith.length === 0 && <EmptyState text="No favourite hadith yet. Tap the heart on any hadith to keep it here." to="/hadith" cta="Browse hadith" />}
+          </div>
+        )}
       </div>
+    </div>
+  );
+}
 
-      {isEmpty ? (
-        <div className="flex flex-col items-center justify-center p-8 mt-20">
-          <Heart className="w-16 h-16 text-muted-foreground/30 mb-4" />
-          <p className="text-muted-foreground text-center">
-            No favorites yet. Start by adding surahs or hadiths to your favorites!
-          </p>
-        </div>
-      ) : (
-        <div className="p-4 space-y-6">
-          {/* Favorite Surahs */}
-          {favoritesSurahData.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <Book className="w-5 h-5 text-primary" />
-                <h2 className="text-lg font-semibold text-foreground">Surahs</h2>
-                <span className="text-sm text-muted-foreground">({favoritesSurahData.length})</span>
-              </div>
-              <div className="space-y-2">
-                {favoritesSurahData.map((surah) => (
-                  <div
-                    key={surah.id}
-                    className="flex items-center justify-between p-4 rounded-2xl bg-card border border-border/70 shadow-card"
-                  >
-                    <Link
-                      to={`/quran/${surah.id}`}
-                      className="flex items-center gap-4 flex-1"
-                    >
-                      <div className="w-10 h-10 rounded-lg gradient-primary flex items-center justify-center text-primary-foreground font-semibold text-sm">
-                        {surah.id}
-                      </div>
-                      <div>
-                        <p className="font-medium text-foreground">{surah.name}</p>
-                        <p className="text-sm text-muted-foreground">{surah.englishName}</p>
-                      </div>
-                    </Link>
-                    <div className="flex items-center gap-2">
-                      <p className="font-amiri text-lg text-primary">{surah.arabicName}</p>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removeFavoriteSurah(surah.id)}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-          {/* Favorite Hadiths */}
-          {favoritesHadithData.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <BookOpen className="w-5 h-5 text-primary" />
-                <h2 className="text-lg font-semibold text-foreground">Hadiths</h2>
-                <span className="text-sm text-muted-foreground">({favoritesHadithData.length})</span>
-              </div>
-              <div className="space-y-3">
-                {favoritesHadithData.map((hadith) => (
-                  <div
-                    key={hadith.id}
-                    className="p-4 rounded-2xl bg-card border border-border/70 shadow-card"
-                  >
-                    <div className="flex justify-between items-start mb-2">
-                      <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs">
-                        {hadith.category}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removeFavoriteHadith(hadith.id)}
-                        className="text-muted-foreground hover:text-destructive -mt-1 -mr-1"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                    <p className="font-amiri text-right text-foreground leading-relaxed mb-2" dir="rtl">
-                      {hadith.arabic}
-                    </p>
-                    <p className="text-sm text-muted-foreground">{hadith.translation}</p>
-                    <p className="text-xs text-primary mt-2">{hadith.source}</p>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </div>
-      )}
+function EmptyState({ text, to, cta }: { text: string; to: string; cta: string }) {
+  return (
+    <div className="card-premium flex flex-col items-center gap-3 px-6 py-10 text-center">
+      <Heart className="h-10 w-10 text-muted-foreground" strokeWidth={1.3} aria-hidden="true" />
+      <p className="text-muted-foreground">{text}</p>
+      <Link to={to} className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{cta}</Link>
     </div>
   );
 }

@@ -59,7 +59,16 @@ export interface UserSettings {
   darkMode: boolean;
   lastSurah: number | null;
   lastVerse: number | null;
-  bookmarkedVerses: { surahId: number; verseNumber: number }[];
+  /** Saved verses. `collection` is the id of one of bookmarkCollections; without it the verse is unsorted. */
+  bookmarkedVerses: { surahId: number; verseNumber: number; collection?: string }[];
+  /** The user's named bookmark collections, in the order they made them. */
+  bookmarkCollections?: { id: string; name: string }[];
+  /** The collection the reader last saved a verse into; new bookmarks go there first. */
+  lastBookmarkCollection?: string;
+  /** Collection a verse was in when its bookmark was removed ("surah:verse" → id), so bookmarking it again puts it back. */
+  removedBookmarkCollections?: Record<string, string>;
+  /** Single ayahs the reader has favourited (the heart on a verse), separate from whole favourite surahs. */
+  favoriteVerses?: { surahId: number; verseNumber: number }[];
   bookmarkedAzkar: string[];
   tasbeehCounts: Record<string, number>;
   azkarProgress: Record<string, Record<number, number>>;
@@ -84,6 +93,9 @@ export interface UserSettings {
   adhanReciter: 'mishary' | 'makkah' | 'madinah';
   disabledAdhanPrayers: string[]; // List of prayer names with Adhan disabled
   calculationMethod: string; // Prayer time calculation method
+  asrMadhab?: 'standard' | 'hanafi'; // Asr: standard (Shafi'i, Maliki, Hanbali) or Hanafi (later)
+  highLatitudeRule?: 'auto' | 'middleOfTheNight' | 'seventhOfTheNight' | 'twilightAngle';
+  prayerAdjustments?: Partial<Record<'Fajr' | 'Sunrise' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha', number>>; // minutes, to match the local mosque
   // Tasbeeh reminder settings
   tasbeehReminderEnabled: boolean;
   tasbeehReminderInterval: number; // in minutes
@@ -94,6 +106,8 @@ export interface UserSettings {
   eveningAzkarTime: string; // HH:mm format
   quranReminderEnabled: boolean; // Daily Quran reading reminder
   quranReminderTime: string; // HH:mm format
+  streakReminderEnabled: boolean; // Daily nudge when no verse has been read yet that day
+  streakReminderTime: string; // HH:mm format
   // Appearance
   colorTheme: ColorTheme;
   themeMode?: ThemeMode; // falls back to darkMode for existing users
@@ -106,6 +120,7 @@ export interface UserSettings {
   hijriAdjustment?: number; // -2..+2 days, to follow local moon sighting (default 0)
   showArabic?: boolean; // show the Arabic text layer (default on)
   followWords?: boolean; // highlight the word being recited while audio plays (default on)
+  highlightLeadMs?: number; // how far ahead of the audio clock the highlight runs, in ms (default 60; Bluetooth needs more)
   reciterTiming?: Record<string, Partial<{ lead: number; tail: number; madd: number }>>; // highlight timing tuned per reciter
   // Cached location for prayer times
   cachedLocation?: {
@@ -120,6 +135,28 @@ export interface UserSettings {
   dailyVerseGoal?: number;
   dailyPageGoal?: number;
   dailyReadingProgress?: Record<string, DailyReadingProgress>; // Keyed by date YYYY-MM-DD
+  /** What the reader did each day (local YYYY-MM-DD), for streaks and the monthly and yearly wraps. */
+  activity?: Record<string, DayActivity>;
+  /** Verses already counted today ("surah:verse"), so re-reading a verse the same day is not counted twice. */
+  versesCountedToday?: { date: string; keys: string[] };
+  /** Longest run of consecutive days with Quran reading or listening. */
+  longestStreak?: number;
+  /** Wraps the reader has already opened ("2026-11", "2026"), so the invitation on Today goes quiet. */
+  seenWraps?: string[];
+}
+
+/** One day of activity. Short keys keep a year of history small in storage. */
+export interface DayActivity {
+  /** Verses read (each verse once a day). */
+  v?: number;
+  /** Verses listened to. */
+  l?: number;
+  /** Verses read or heard per surah: { [surahId]: count }. */
+  s?: Record<number, number>;
+  /** Tasbeeh counted. */
+  t?: number;
+  /** Azkar recited (each tap of a dhikr counter). */
+  a?: number;
 }
 
 export const defaultSettings: UserSettings = {
@@ -155,6 +192,8 @@ export const defaultSettings: UserSettings = {
   eveningAzkarTime: '18:00',
   quranReminderEnabled: true,
   quranReminderTime: '20:00',
+  streakReminderEnabled: true,
+  streakReminderTime: '21:00',
   colorTheme: 'emerald',
   themeRevision: 4,
 };

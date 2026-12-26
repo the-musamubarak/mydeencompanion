@@ -6,6 +6,9 @@
  *   tw  timing hints [codePointIndex, extraCounts]: madd and nasal elongation, used by the follow-along highlight
  *   tj  tajweed colour spans over the Arabic text (code-point offsets)
  *   tr  transliteration with long vowels (ā ī ū), as [text, tajweedGroup, text, tajweedGroup, ...]
+ *   tm  where each Arabic word falls in the transliteration: [start0, end0, start1, end1, ...] in code points of the
+ *       joined `tr` text, one pair per Arabic word. Lets the reader light the exact Latin letters for the word being
+ *       recited, instead of guessing from word counts (the two texts do not have the same number of words).
  *
  * Run:  node scripts/build-quran-data.mjs [--report=path/to/independent-transliteration.json]
  * Inputs and licences are listed in scripts/source/README.md and DATA_SOURCES.md.
@@ -203,9 +206,11 @@ function parseWords(cps) {
 function translitVerse(key, cps) {
   const words = parseWords(cps);
   const out = [];
+  out.bounds = []; // [fromPiece, toPiece) in `out` for each Arabic word, in order
   if (LETTERS[key]) { // the disjoined letters are read by name; any words after them are transliterated normally
     for (const t of LETTERS[key].split(/([āīū])/).filter(Boolean)) out.push({ t, is: [], long: /^[āīū]$/.test(t) });
     words.shift();
+    out.bounds.push([0, out.length]); // the disjoined letters are one Arabic word
     if (!words.length) return out;
     out.push({ t: ' ', is: [], k: 'sp' });
   }
@@ -213,6 +218,7 @@ function translitVerse(key, cps) {
   words.forEach((w, wi) => {
     const first = out.length;
     if (wi > 0) push(' ', [], 'sp');
+    const wordFrom = out.length;
     const norm = w.map((c) => c.base).join('').replace(/\u0671/g, '\u0627');
     const allah = /^[\u0648\u0641\u0628\u062A\u0643]?\u0627?\u0644\u0644\u0647\u0645?$/.test(norm);
     let prevV = null; // last short vowel quality: 'a' | 'i' | 'u'
@@ -336,6 +342,7 @@ function translitVerse(key, cps) {
       const ta = out.map((p) => p.k).lastIndexOf('ta');
       if (ta >= 0 && ta >= out.length - 2) out[ta].t = out[ta].t.replace(/t/g, 'h');
     }
+    out.bounds.push([wordFrom, out.length]);
   });
   return out;
 }
@@ -365,7 +372,10 @@ for (const c of SURAHS) {
     const { spans, cls, tw } = tajweedSpans(key, tcp);
     const pieces = translitVerse(key, tcp);
     const tr = runsFor(pieces, cls);
-    surah[v.id] = { a: v.text, en: EN[key], tj: spans, tr, tw };
+    // code-point offset where each piece starts in the joined transliteration
+    const at = [0]; for (const p of pieces) at.push(at[at.length - 1] + Array.from(p.t).length);
+    const tm = pieces.bounds.flatMap(([from, to]) => [at[from], at[to]]);
+    surah[v.id] = { a: v.text, en: EN[key], tj: spans, tr, tw, tm };
     mine[key] = tr.filter((_, i) => i % 2 === 0).join('');
   }
   const file = path.join(ROOT, 'src/data/quran', String(c.id).padStart(3, '0') + '.json');

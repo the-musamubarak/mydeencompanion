@@ -22,7 +22,7 @@ const LAYERS: { key: LayerKey; label: string }[] = [
 
 const chip =
   'inline-flex h-11 shrink-0 items-center justify-center rounded-full border text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background motion-reduce:transition-none';
-const chipOn = 'border-primary bg-primary text-primary-foreground';
+const chipOn = 'border-transparent bg-lapis-soft text-lapis';
 const chipOff = 'border-border bg-card text-muted-foreground hover:bg-muted';
 
 export function DisplayChips({

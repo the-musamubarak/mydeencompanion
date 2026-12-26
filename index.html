@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en" data-theme="emerald">
+<html lang="en" data-theme="deen">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>My Deen Companion</title>
     <meta name="description" content="Quran with audio, hadith, prayer times, Qibla and daily azkar in one calm app" />
     <meta name="author" content="My Deen Companion" />
@@ -10,18 +10,28 @@
     <meta property="og:title" content="My Deen Companion" />
     <meta property="og:description" content="Quran with audio, hadith, prayer times, Qibla and daily azkar in one calm app" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/app-icon.png" />
+    <meta property="og:image" content="/icon-512.png" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="/app-icon.png" />
+    <meta name="twitter:image" content="/icon-512.png" />
 
-    <link rel="icon" type="image/png" href="/app-icon.png" />
-    <link rel="apple-touch-icon" href="/app-icon.png" />
-    <meta name="theme-color" content="#047857" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <style>
+      /* Covers the screen in the splash's own night violet until the app draws its splash: no white flash at launch.
+         Keep in step with .splash in src/index.css. React removes it on its first render. */
+      #boot {
+        position: fixed; inset: 0; z-index: 99;
+        background:
+          radial-gradient(120% 70% at 50% 108%, #9C4FE0 0%, transparent 60%),
+          linear-gradient(180deg, #24105E 0%, #3A1891 40%, #4A1FA8 100%);
+      }
+    </style>
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot"></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

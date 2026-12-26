@@ -59,7 +59,7 @@ export function StreakCelebration({ streak, onClose }: StreakCelebrationProps) {
             transition={{ duration: 2.5, delay: particle.delay, ease: 'easeIn' }}
             className="absolute top-0 w-3 h-3 rounded-full"
             style={{
-              background: ['#B08D57', '#8FA893', '#5C7860', '#E5CF9F', '#DCC8A0'][particle.id % 5],
+              background: ['#F9B091', '#863ED5', '#DF98FA', '#9055FF', '#672CBC'][particle.id % 5],
             }}
           />
         ))}

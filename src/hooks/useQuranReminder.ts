@@ -1,3 +1,4 @@
+import { dayKey } from '@/services/activity';
 import { useEffect, useRef } from 'react';
 import { UserSettings } from '@/hooks/useLocalStorage';
 import { toast } from '@/hooks/use-toast';
@@ -39,7 +40,7 @@ export function useQuranReminder({ settings }: UseQuranReminderProps) {
         notifiedRef.current = true;
         
         // Check if user has read today
-        const hasReadToday = settings.lastReadDate === new Date().toISOString().split('T')[0];
+        const hasReadToday = settings.lastReadDate === dayKey(new Date());
         
         const message = hasReadToday
           ? 'Continue your Quran journey - اقرأ المزيد من القرآن'
@@ -54,7 +55,7 @@ export function useQuranReminder({ settings }: UseQuranReminderProps) {
         if ('Notification' in window && Notification.permission === 'granted') {
           new Notification('القرآن الكريم', {
             body: message,
-            icon: '/app-icon.png',
+            icon: '/icon-192.png',
             tag: 'quran-reminder',
           });
         }

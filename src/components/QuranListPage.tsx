@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Search, ChevronRight, Star, BookOpen, Layers, Heart } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Search, Heart, Play, Pause, Loader2, Target, Star } from 'lucide-react';
 import { surahList } from '@/services/quranService';
 import { UserSettings } from '@/hooks/useLocalStorage';
 import { ReadingGoals } from '@/components/ReadingGoals';
+import { PageHeader } from '@/components/PageHeader';
+import { QuranTabs } from '@/components/QuranTabs';
+import { useGlobalAudio } from '@/hooks/useGlobalAudio';
+import { cn } from '@/lib/utils';
 
 interface QuranListPageProps {
   settings: UserSettings;
@@ -15,137 +16,116 @@ interface QuranListPageProps {
 
 export function QuranListPage({ settings, onUpdateSettings }: QuranListPageProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [showGoals, setShowGoals] = useState(false);
+  const audio = useGlobalAudio();
 
+  const q = searchQuery.trim().toLowerCase();
   const filteredSurahs = surahList.filter(
-    (surah) =>
-      surah.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      surah.englishName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      surah.arabicName.includes(searchQuery)
+    (s) =>
+      !q ||
+      s.name.toLowerCase().includes(q) ||
+      s.englishName.toLowerCase().includes(q) ||
+      s.arabicName.includes(searchQuery.trim()) ||
+      String(s.id) === q
   );
 
-  const isBookmarked = (surahId: number) => {
-    return settings.bookmarkedVerses.some((b) => b.surahId === surahId);
+  const favourites = settings.favoriteSurahs ?? [];
+  const isBookmarked = (id: number) => settings.bookmarkedVerses.some((b) => b.surahId === id);
+
+  const toggleFavourite = (id: number) =>
+    onUpdateSettings({
+      ...settings,
+      favoriteSurahs: favourites.includes(id) ? favourites.filter((f) => f !== id) : [...favourites, id],
+    });
+
+  const playSurah = (id: number) => {
+    const s = surahList.find((x) => x.id === id);
+    if (!s) return;
+    if (audio.state.currentSurah === id && audio.state.currentAyah) audio.togglePlay();
+    else void audio.playAyah(id, 1, s.name, s.versesCount, settings.selectedReciter || 'alafasy');
   };
 
-  const lastReadSurah = settings.lastSurah ? surahList.find(s => s.id === settings.lastSurah) : null;
-
   return (
-    <div className="min-h-screen page-backdrop pb-28">
-      {/* Header */}
-      <div className="sticky top-0 z-40 glass-nav border-b border-border/60">
-        <div className="p-4">
-          <div className="flex items-center justify-between mb-4">
-            <h1 className="text-2xl font-bold text-foreground">القرآن الكريم</h1>
-            <div className="flex items-center gap-2">
-              <Link to="/favorites" aria-label="Open favorites">
-                <Button variant="outline" size="icon" className="h-9 w-9 text-destructive">
-                  <Heart className="w-4 h-4" />
-                </Button>
-              </Link>
-              <Link to="/juz">
-                <Button variant="outline" size="sm" className="gap-2">
-                  <Layers className="w-4 h-4" />
-                  Browse by Juz
-                </Button>
-              </Link>
-            </div>
-          </div>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Search surah..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-12 bg-card border-border"
-            />
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-background pb-32">
+      <PageHeader
+        title="The Quran"
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowGoals((v) => !v)}
+            aria-pressed={showGoals}
+            aria-label="Daily reading goal"
+            className={cn('flex h-11 w-11 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', showGoals ? 'bg-accent text-primary' : 'text-primary')}
+          >
+            <Target className="h-6 w-6" />
+          </button>
+        }
+      />
 
-      {/* Reading Goals Section */}
-      {!searchQuery && (
-        <div className="p-4 pb-0">
-          <div className="p-4 rounded-2xl bg-card border border-border/70 shadow-card">
+      <div className="space-y-4 px-4">
+        <label className="search-field">
+          <input
+            type="text"
+            placeholder="Search Surah, number, or name"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-full w-full bg-transparent text-[0.95rem] outline-none placeholder:text-muted-foreground"
+            aria-label="Search surah"
+          />
+          <Search className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        </label>
+
+        <QuranTabs active="surah" />
+
+        {showGoals && (
+          <div className="card-premium p-4">
             <ReadingGoals settings={settings} onUpdateSettings={onUpdateSettings} />
           </div>
-        </div>
-      )}
-
-      {/* Continue Reading */}
-      {lastReadSurah && !searchQuery && (
-        <div className="p-4 pb-0">
-          <Link
-            to={`/quran/${lastReadSurah.id}`}
-            className="flex items-center gap-4 p-4 rounded-xl bg-primary/10 border border-primary/30"
-          >
-            <div className="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center">
-              <BookOpen className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm text-primary font-medium">Continue Reading</p>
-              <p className="font-semibold text-foreground">{lastReadSurah.name}</p>
-              <p className="text-xs text-muted-foreground">Verse {settings.lastVerse || 1}</p>
-            </div>
-            <p className="font-amiri text-xl text-primary">{lastReadSurah.arabicName}</p>
-            <ChevronRight className="w-5 h-5 text-primary" />
-          </Link>
-        </div>
-      )}
-
-      {/* Surah List */}
-      <div className="p-4 space-y-2">
-        <AnimatePresence>
-          {filteredSurahs.map((surah, index) => (
-            <motion.div
-              key={surah.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ delay: Math.min(index * 0.02, 0.5) }}
-            >
-              <Link
-                to={`/quran/${surah.id}`}
-                className="flex items-center justify-between p-4 rounded-2xl bg-card border border-border/70 shadow-card card-hover"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="relative">
-                    <div className="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center">
-                      <span className="text-primary-foreground font-bold">{surah.id}</span>
-                    </div>
-                    {isBookmarked(surah.id) && (
-                      <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-secondary flex items-center justify-center">
-                        <Star className="w-2.5 h-2.5 text-secondary-foreground" fill="currentColor" />
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">{surah.name}</p>
-                    <p className="text-sm text-muted-foreground">{surah.englishName}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-                        {surah.revelationType}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {surah.versesCount} verses
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <p className="font-amiri text-xl text-primary">{surah.arabicName}</p>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground" />
-                </div>
-              </Link>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-
-        {filteredSurahs.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">No surahs found</p>
-          </div>
         )}
+
+        <ul className="divide-y divide-border">
+          {filteredSurahs.map((surah) => {
+            const current = audio.state.currentSurah === surah.id && !!audio.state.currentAyah;
+            const playing = current && audio.state.isPlaying;
+            const loading = current && audio.state.isLoading;
+            const fav = favourites.includes(surah.id);
+            return (
+              <li key={surah.id} className="flex items-center gap-1 py-1 [content-visibility:auto] [contain-intrinsic-size:auto_68px]">
+                <Link to={`/quran/${surah.id}`} className="flex min-w-0 flex-1 items-center gap-3.5 rounded-xl py-2.5 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className="star-number shrink-0" aria-hidden="true">{surah.id}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 truncate text-[1rem] font-medium text-foreground">
+                      {surah.name}
+                      {isBookmarked(surah.id) && <Star className="h-3.5 w-3.5 shrink-0 text-saffron-ink" fill="currentColor" aria-label="Has a bookmark" />}
+                    </span>
+                    <span className="block truncate text-[0.7rem] font-medium uppercase tracking-wide text-muted-foreground">
+                      {surah.revelationType} • {surah.versesCount} verses
+                    </span>
+                  </span>
+                  <span className="font-quran text-[1.35rem] text-violet-deep" lang="ar">{surah.arabicName}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => playSurah(surah.id)}
+                  aria-label={playing ? `Pause ${surah.name}` : `Play ${surah.name}`}
+                  className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : playing ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="h-5 w-5" fill="currentColor" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleFavourite(surah.id)}
+                  aria-pressed={fav}
+                  aria-label={fav ? `Remove ${surah.name} from favourites` : `Add ${surah.name} to favourites`}
+                  className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Heart className={cn('h-5 w-5', fav && 'text-destructive')} fill={fav ? 'currentColor' : 'none'} strokeWidth={1.7} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {filteredSurahs.length === 0 && <p className="py-12 text-center text-muted-foreground">No surahs found</p>}
       </div>
     </div>
   );

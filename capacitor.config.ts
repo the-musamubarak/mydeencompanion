@@ -13,14 +13,14 @@ const config: CapacitorConfig = {
   plugins: {
     LocalNotifications: {
       smallIcon: 'ic_stat_icon',
-      iconColor: '#5C7860',
+      iconColor: '#863ED5',
     },
   },
   ios: {
     contentInset: 'automatic'
   },
   android: {
-    backgroundColor: '#FDFCF8'
+    backgroundColor: '#3A1891'
   }
 };
 

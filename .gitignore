@@ -31,3 +31,15 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.timing-cache
+
+apk-output/
+
+# Signing secrets: never commit these
+keystore.properties
+upload_certificate.pem
+
+# Local tools and large media
+.claude/
+.kotlin/
+*.mp4

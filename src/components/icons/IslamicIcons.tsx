@@ -4,12 +4,14 @@ import type { SVGProps } from 'react';
  * Icon family for the app's own concepts (Quran, Hadith, prayer, Qibla, morning and evening azkar, tasbeeh, calendar).
  * One 24px grid, one stroke weight, outline in the current colour with a soft gold accent, so they sit together.
  */
-type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'>;
+/** `weight` matches the Phosphor icons beside these (AppIcons): "fill" draws a heavier line for an active tab. */
+type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & { weight?: string };
 
 const GOLD = 'hsl(var(--gold))';
 const GOLD_SOFT = 'hsl(var(--gold) / 0.3)';
 
-function Icon({ children, ...props }: IconProps & { children: React.ReactNode }) {
+function Icon({ children, weight, ...props }: IconProps & { children: React.ReactNode }) {
+  if (weight === 'fill' || weight === 'bold') props = { ...props, strokeWidth: 2.1 };
   return (
     <svg
       viewBox="0 0 24 24"
@@ -166,22 +168,19 @@ export function KaabaIcon(props: IconProps) {
   );
 }
 
-/** App mark: an eight-pointed star (two overlapping squares) in a rounded sage tile. */
+/** App mark: a golden crescent cradling an open book and a spark, on deep emerald. */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" className={className} role="img" aria-label="My Deen Companion">
+    <svg viewBox="0 0 96 96" className={className} role="img" aria-label="My Deen Companion">
       <defs>
-        <linearGradient id="brand-tile" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6d8a71" />
-          <stop offset="1" stopColor="#4a6650" />
-        </linearGradient>
+        <linearGradient id="bm-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#157c7d" /><stop offset="1" stopColor="#053334" /></linearGradient>
+        <linearGradient id="bm-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f6e3a1" /><stop offset="1" stopColor="#c9972c" /></linearGradient>
       </defs>
-      <rect width="48" height="48" rx="13" fill="url(#brand-tile)" />
-      <g fill="none" stroke="#e5cf9f" strokeWidth="1.8" strokeLinejoin="round">
-        <rect x="14.5" y="14.5" width="19" height="19" />
-        <rect x="14.5" y="14.5" width="19" height="19" transform="rotate(45 24 24)" />
-      </g>
-      <circle cx="24" cy="24" r="3.2" fill="#e5cf9f" />
+      <rect width="96" height="96" rx="26" fill="url(#bm-tile)" />
+      <path d="M58 20a30 30 0 1 0 8 52 25 25 0 1 1-8-52Z" fill="url(#bm-gold)" />
+      <path d="M26 58c8-3 15-2 22 3 7-5 14-6 22-3v14c-8-3-15-2-22 3-7-5-14-6-22-3Z" fill="#fffdf5" />
+      <path d="M48 61v14" stroke="#c9b98a" strokeWidth="1.6" />
+      <path d="M62 30l1.8 4.6 4.6 1.8-4.6 1.8L62 42.8l-1.8-4.6-4.6-1.8 4.6-1.8Z" fill="#f6e3a1" />
     </svg>
   );
 }

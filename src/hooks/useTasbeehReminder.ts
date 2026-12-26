@@ -36,7 +36,7 @@ export function useTasbeehReminder({ enabled, intervalMinutes }: UseTasbeehRemin
     if ('Notification' in window && Notification.permission === 'granted') {
       new Notification(phrase.transliteration, {
         body: `${phrase.arabic}\n${phrase.meaning}`,
-        icon: '/app-icon.png',
+        icon: '/icon-192.png',
         tag: 'tasbeeh-reminder',
       });
     }

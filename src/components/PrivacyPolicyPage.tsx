@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowLeft, Shield, Database, Lock, Eye, Bell } from 'lucide-react';
+import { ArrowLeft, Shield, Database, Lock, Eye, Bell, MapPin, Wifi } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
@@ -8,7 +8,17 @@ export function PrivacyPolicyPage() {
     {
       icon: Database,
       title: "Data Storage",
-      content: "All your data, including bookmarks, reading progress, settings, and favorites, is stored locally on your device. We do not collect, transmit, or store any of your personal data on external servers."
+      content: "All your data, including bookmarks, reading progress, settings, and favorites, is stored locally on your device. We have no servers and do not keep a copy of your data."
+    },
+    {
+      icon: MapPin,
+      title: "Location",
+      content: "If you allow location, it is used to work out prayer times and the Qibla direction on your device. To show the name of your city, your approximate location (rounded to about 1 km) is sent over a secure connection to BigDataCloud, a place-name service. Your name and reading activity are never sent with it. You can turn location off at any time in your phone's settings."
+    },
+    {
+      icon: Wifi,
+      title: "Audio Streaming",
+      content: "Quran recitations are streamed or downloaded from everyayah.com when you play or save them. The sound of a single word is streamed from Quran.com's audio service (audio.qurancdn.com) when you tap to hear it. Like any website, they can see your internet address and which recording was requested."
     },
     {
       icon: Lock,
@@ -99,7 +109,7 @@ export function PrivacyPolicyPage() {
           className="p-4 rounded-xl bg-primary/5 border border-primary/20"
         >
           <p className="text-foreground text-center font-medium">
-            In summary: Your data stays on your device. We collect nothing.
+            In summary: Your name, bookmarks and reading history stay on your device. Only your approximate location is sent, to find your city’s name.
           </p>
         </motion.div>
 
@@ -111,7 +121,7 @@ export function PrivacyPolicyPage() {
           className="text-center"
         >
           <p className="text-muted-foreground text-sm">
-            Last updated: December 2025
+            Last updated: December 2026
           </p>
         </motion.div>
       </div>

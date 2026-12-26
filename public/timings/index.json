@@ -1,0 +1,29 @@
+{
+ "source": "quran-align (Collin Fair), CC BY 4.0",
+ "reciters": {
+  "alafasy": {
+   "recording": "Alafasy_128kbps",
+   "ayahs": 6236
+  },
+  "minshawi": {
+   "recording": "Minshawy_Mujawwad_192kbps",
+   "ayahs": 6235
+  },
+  "husary": {
+   "recording": "Husary_64kbps",
+   "ayahs": 6236
+  },
+  "abdulbasit": {
+   "recording": "Abdul_Basit_Murattal_64kbps",
+   "ayahs": 6236
+  },
+  "shuraym": {
+   "recording": "Saood_ash-Shuraym_128kbps",
+   "ayahs": 6235
+  },
+  "rifai": {
+   "recording": "Hani_Rifai_192kbps",
+   "ayahs": 6236
+  }
+ }
+}

@@ -1,233 +1,133 @@
+import { effectiveStreak } from '@/services/activity';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ChevronRight, Heart } from 'lucide-react';
-import { QuranIcon, HadithIcon, PrayerIcon, QiblaIcon, SunriseIcon, CrescentIcon, CalendarCrescentIcon, TasbeehIcon } from '@/components/icons/IslamicIcons';
-import { GreetingHeader } from '@/components/GreetingHeader';
+import { Loader2, Pause, Play } from 'lucide-react';
+import { CalendarIcon, ClockIcon, CompassIcon, DuasIcon, ReadIcon } from '@/components/icons/AppIcons';
+import { OpenBook } from '@/components/illustrations/OpenBook';
+import { QuranIcon, HadithIcon, TasbeehIcon } from '@/components/icons/IslamicIcons';
+import { WrapInvite } from '@/components/wrap/WrapInvite';
 import { DailyWidget } from '@/components/DailyWidget';
-import { NextPrayerCard } from '@/components/NextPrayerCard';
 import { GoalRing } from '@/components/GoalRing';
-import { ReadingProgressTracker } from '@/components/ReadingProgressTracker';
+import { SkyHero } from '@/components/sky/SkyHero';
 import { StreakCelebration, useStreakCelebration } from '@/components/StreakCelebration';
 import { surahList } from '@/services/quranService';
+import { useGlobalAudio } from '@/hooks/useGlobalAudio';
 import { UserSettings } from '@/hooks/useLocalStorage';
+import { cn } from '@/lib/utils';
 
 interface HomePageProps {
   settings: UserSettings;
 }
 
-const quickActions = [
-  {
-    to: '/quran',
-    icon: QuranIcon,
-    title: 'Read Quran',
-    subtitle: 'Continue reading',
-  },
-  {
-    to: '/hadith',
-    icon: HadithIcon,
-    title: 'Hadith',
-    subtitle: 'Prophet\'s sayings',
-  },
-  {
-    to: '/prayer-times',
-    icon: PrayerIcon,
-    title: 'Prayer Times',
-    subtitle: 'Salah schedule',
-  },
-  {
-    to: '/qibla',
-    icon: QiblaIcon,
-    title: 'Qibla',
-    subtitle: 'Find direction',
-  },
-  {
-    to: '/azkar?type=morning',
-    icon: SunriseIcon,
-    title: 'Morning Azkar',
-    subtitle: 'Start your day',
-  },
-  {
-    to: '/azkar?type=evening',
-    icon: CrescentIcon,
-    title: 'Evening Azkar',
-    subtitle: 'End your day',
-  },
-  {
-    to: '/calendar',
-    icon: CalendarCrescentIcon,
-    title: 'Islamic Calendar',
-    subtitle: 'Hijri dates',
-  },
-  {
-    to: '/tasbeeh',
-    icon: TasbeehIcon,
-    title: 'Tasbeeh',
-    subtitle: 'Count your dhikr',
-  },
-  {
-    to: '/favorites',
-    icon: Heart,
-    title: 'Favorites',
-    subtitle: 'Saved items',
-  },
+type IconType = React.ComponentType<{ className?: string; strokeWidth?: string | number; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+
+const shortcuts: { to: string; icon: IconType; title: string; tone: string }[] = [
+  { to: '/quran', icon: QuranIcon, title: 'Quran', tone: 'tile-lapis' },
+  { to: '/duas', icon: DuasIcon, title: 'Duas', tone: 'tile-turq' },
+  { to: '/qibla', icon: CompassIcon, title: 'Qibla', tone: 'tile-saff' },
+  { to: '/tasbeeh', icon: TasbeehIcon, title: 'Tasbeeh', tone: 'tile-rose' },
+];
+
+const more: { to: string; icon: IconType; title: string }[] = [
+  { to: '/prayer-times', icon: ClockIcon, title: 'Prayer times' },
+  { to: '/hadith', icon: HadithIcon, title: 'Hadith' },
+  { to: '/calendar', icon: CalendarIcon, title: 'Calendar' },
 ];
 
 export function HomePage({ settings }: HomePageProps) {
-  // Get last read surah
-  const lastSurah = settings.lastSurah 
-    ? surahList.find(s => s.id === settings.lastSurah) 
-    : null;
+  const lastSurah = settings.lastSurah ? surahList.find((s) => s.id === settings.lastSurah) : null;
+  const resume = lastSurah ?? surahList[0];
+  const resumeVerse = lastSurah ? settings.lastVerse || 1 : 1;
+  const progress = Math.min(1, resumeVerse / resume.versesCount);
 
-  // Get recently read surahs (excluding current last read)
-  const recentlyRead = (settings.recentlyReadSurahs || [])
-    .filter(id => id !== settings.lastSurah)
-    .slice(0, 5)
-    .map(id => surahList.find(s => s.id === id))
-    .filter(Boolean);
+  const audio = useGlobalAudio();
+  const playingHere = audio.state.currentSurah === resume.id && audio.state.currentAyah !== null;
+  const togglePlay = () => {
+    if (playingHere) audio.togglePlay();
+    else void audio.playAyah(resume.id, resumeVerse, resume.name, resume.versesCount, settings.selectedReciter || 'alafasy');
+  };
 
-  // Streak celebration
+  // The streak note waits until there is a streak worth marking
   const { showCelebration, closeCelebration, streak } = useStreakCelebration(
-    settings.currentStreak || 0,
+    effectiveStreak(settings, new Date()),
     settings.lastReadDate || null
   );
 
   return (
-    <div className="min-h-screen page-backdrop pb-32">
-      {/* Streak Celebration Modal */}
-      {showCelebration && (
-        <StreakCelebration streak={streak} onClose={closeCelebration} />
-      )}
+    <div className="min-h-screen bg-background pb-28">
+      {showCelebration && streak >= 3 && <StreakCelebration streak={streak} onClose={closeCelebration} />}
 
-      <GreetingHeader name={settings.name} hijriAdjustment={settings.hijriAdjustment} />
+      <SkyHero settings={settings} />
 
-      {/* Hero: next prayer countdown */}
-      <div className="px-4 mb-4">
-        <NextPrayerCard settings={settings} />
-      </div>
-
-      {/* Hero: ayah of the day */}
-      <div className="px-4 mb-4">
-        <DailyWidget type="verse" />
-      </div>
-
-      {/* Today's goal + streak */}
-      <div className="px-4 mb-6">
-        <GoalRing settings={settings} />
-      </div>
-
-      {/* Quick Actions Grid */}
-      <div className="px-4 mb-6">
-        <div className="premium-section-header">
-          <h2 className="text-title">Explore</h2>
-          <span className="text-xs text-muted-foreground">Quick access</span>
-        </div>
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 sm:gap-3">
-          {quickActions.map((action, index) => (
-            <motion.div
-              key={action.to}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
+      <main className="relative z-10 -mt-8 px-4">
+        {/* Continue reading: the kit's "Last read" card, with one-tap play */}
+        <section className="kit-gradient relative overflow-hidden rounded-[1.25rem] p-5 shadow-[0_18px_34px_-16px_rgba(103,44,188,.7)]" aria-label="Continue reading">
+          <OpenBook className="pointer-events-none absolute -bottom-3 -right-4 h-[7.5rem] w-auto opacity-95" />
+          <Link to={lastSurah ? `/quran/${resume.id}?ayah=${resumeVerse}` : `/quran/${resume.id}`} className="relative block max-w-[62%] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            <span className="flex items-center gap-1.5 text-[0.8rem] font-medium text-white/90">
+              <ReadIcon className="h-4 w-4" weight="fill" aria-hidden="true" />
+              {lastSurah ? 'Last read' : 'Start reading'}
+            </span>
+            <span className="mt-4 block truncate text-[1.25rem] font-semibold">{resume.name}</span>
+            <span className="block text-[0.8rem] text-white/90">
+              Ayah {resumeVerse} of {resume.versesCount}
+            </span>
+          </Link>
+          <div className="relative mt-4 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={playingHere && audio.state.isPlaying ? `Pause ${resume.name}` : `Play ${resume.name} from ayah ${resumeVerse}`}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#672CBC] shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#9055FF]"
             >
-              <Link
-                to={action.to}
-                className="group premium-card flex min-h-24 flex-col items-center justify-center gap-2.5 p-3 text-center card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <div className="premium-icon-shell h-11 w-11 rounded-2xl text-primary transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105">
-                  <action.icon className="h-6 w-6" strokeWidth={1.7} aria-hidden="true" />
-                </div>
-                <h3 className="max-w-full text-xs font-semibold leading-[1.25] text-foreground">{action.title}</h3>
-              </Link>
-            </motion.div>
+              {playingHere && audio.state.isLoading ? (
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              ) : playingHere && audio.state.isPlaying ? (
+                <Pause className="h-5 w-5" fill="currentColor" aria-hidden="true" />
+              ) : (
+                <Play className="ml-0.5 h-5 w-5" fill="currentColor" aria-hidden="true" />
+              )}
+            </button>
+            <div className="h-1.5 w-[40%] overflow-hidden rounded-full bg-white/30" aria-hidden="true">
+              <div className="h-full rounded-full bg-white" style={{ width: `${Math.max(progress * 100, 3)}%` }} />
+            </div>
+          </div>
+        </section>
+
+        <div className="mt-4 empty:hidden"><WrapInvite settings={settings} /></div>
+
+        {/* Shortcuts */}
+        <nav className="mx-1 mt-6 grid grid-cols-4 gap-2 text-center" aria-label="Shortcuts">
+          {shortcuts.map(({ to, icon: Icon, title, tone }) => (
+            <Link key={to} to={to} className="group flex flex-col items-center gap-2 rounded-2xl py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className={cn('tile transition-transform group-active:scale-95', tone)}>
+                <Icon className="h-[26px] w-[26px]" strokeWidth={1.7} aria-hidden="true" />
+              </span>
+              <span className="text-[0.8rem] font-medium text-foreground">{title}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {more.map(({ to, icon: Icon, title }) => (
+            <Link
+              key={to}
+              to={to}
+              className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-2 text-[0.8rem] font-medium text-foreground"
+            >
+              <Icon className="hidden h-4 w-4 shrink-0 text-lapis min-[380px]:block" strokeWidth={1.8} aria-hidden="true" />
+              {title}
+            </Link>
           ))}
         </div>
-      </div>
 
-      {/* Continue Reading Section */}
-      {lastSurah && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="px-4 mb-6"
-        >
-          <h2 className="text-lg font-semibold mb-3 text-foreground">Continue Reading</h2>
-          <Link
-            to={`/quran/${lastSurah.id}`}
-            className="block p-4 rounded-2xl gradient-card border border-border card-hover"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xl font-amiri text-primary mb-1">{lastSurah.arabicName}</p>
-                <p className="font-medium text-foreground">{lastSurah.name}</p>
-                <p className="text-sm text-muted-foreground">{lastSurah.englishName}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="text-right mr-2">
-                  <p className="text-sm text-muted-foreground">Verse {settings.lastVerse || 1}</p>
-                  <p className="text-xs text-muted-foreground">{lastSurah.versesCount} verses</p>
-                </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground" />
-              </div>
-            </div>
-          </Link>
-        </motion.div>
-      )}
+        <div className="mx-1 mt-6">
+          <DailyWidget type="verse" variant="open" />
+        </div>
 
-      {/* Recently Read */}
-      {recentlyRead.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="px-4 mb-6"
-        >
-          <h2 className="text-lg font-semibold mb-3 text-foreground">Recently Read</h2>
-          <div className="space-y-2">
-            {recentlyRead.map((surah) => surah && (
-              <Link
-                key={surah.id}
-                to={`/quran/${surah.id}`}
-                className="flex items-center justify-between p-4 rounded-2xl bg-card border border-border/70 shadow-card card-hover"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-lg gradient-primary flex items-center justify-center text-primary-foreground font-semibold text-sm">
-                    {surah.id}
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">{surah.name}</p>
-                    <p className="text-sm text-muted-foreground">{surah.englishName}</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="font-amiri text-lg text-primary">{surah.arabicName}</p>
-                  <p className="text-xs text-muted-foreground">{surah.versesCount} verses</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </motion.div>
-      )}
-
-      {/* Reading Progress */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="px-4 mt-6"
-      >
-        <ReadingProgressTracker settings={settings} />
-      </motion.div>
-
-      {/* Daily Hadith */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.7 }}
-        className="px-4 mt-6 mb-6"
-      >
-        <DailyWidget type="hadith" />
-      </motion.div>
+        <div className="mt-6">
+          <GoalRing settings={settings} />
+        </div>
+      </main>
     </div>
   );
 }

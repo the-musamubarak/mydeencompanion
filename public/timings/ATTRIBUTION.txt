@@ -1,0 +1,3 @@
+Word timings: quran-align by Collin Fair, https://github.com/cpfair/quran-align
+Release 2016-11-24. Licensed under Creative Commons Attribution 4.0 International
+(https://creativecommons.org/licenses/by/4.0/). Reformatted into per-surah files; no timing values were changed.

@@ -16,6 +16,8 @@ export interface VerseExtras {
   en: string;
   tj: TajweedSpan[];
   tr: TranslitRuns;
+  /** Where each Arabic word falls in the joined transliteration: [start0, end0, start1, end1, ...], in code points. */
+  tm?: number[];
   /** Timing hints [code-point index, extra counts] for madd and nasal elongation. */
   tw: [index: number, extra: number][];
 }

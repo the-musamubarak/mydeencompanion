@@ -35,84 +35,65 @@ export async function fetchSurah(surahNumber: number): Promise<QuranChapter> {
   return { ...meta, type: meta.type as 'meccan' | 'medinan', verses };
 }
 
-// Reciters configuration with everyayah.com URLs (reliable CDN)
+// Reciters. Every recitation streams from EveryAyah (one file per ayah). Each `folder` is the exact recording the
+// word timings in public/timings were measured on (see public/timings/index.json), so the follow-along highlight
+// lines up. Husary and Abdul Basit therefore use the 64 kbps files: the higher-bitrate encodes differ in length by
+// about 0.1 s, which would shift every highlighted word.
 export const reciters = [
-  { 
-    id: 'alafasy', 
-    name: 'Mishary Rashid Alafasy', 
+  {
+    id: 'alafasy',
+    name: 'Mishary Rashid Alafasy',
     arabicName: 'مشاري راشد العفاسي',
-    folder: 'Alafasy_128kbps'
+    folder: 'Alafasy_128kbps',
   },
-  { 
-    id: 'sudais', 
-    name: 'Abdul Rahman Al-Sudais', 
+  {
+    id: 'sudais',
+    name: 'Abdul Rahman Al-Sudais',
     arabicName: 'عبد الرحمن السديس',
-    folder: 'Abdurrahmaan_As-Sudais_192kbps'
+    folder: 'Abdurrahmaan_As-Sudais_192kbps',
   },
-  { 
-    id: 'minshawi', 
-    name: 'Mohamed Siddiq El-Minshawi', 
+  {
+    id: 'minshawi',
+    name: 'Mohamed Siddiq El-Minshawi',
     arabicName: 'محمد صديق المنشاوي',
-    folder: 'Minshawy_Mujawwad_192kbps'
+    folder: 'Minshawy_Mujawwad_192kbps',
   },
-  { 
-    id: 'husary', 
-    name: 'Mahmoud Khalil Al-Husary', 
+  {
+    id: 'husary',
+    name: 'Mahmoud Khalil Al-Husary',
     arabicName: 'محمود خليل الحصري',
-    folder: 'Husary_128kbps'
+    folder: 'Husary_64kbps',
   },
-  { 
-    id: 'abdulbasit', 
-    name: 'Abdul Basit Abdul Samad', 
+  {
+    id: 'abdulbasit',
+    name: 'Abdul Basit Abdul Samad',
     arabicName: 'عبد الباسط عبد الصمد',
-    folder: 'Abdul_Basit_Murattal_192kbps'
+    folder: 'Abdul_Basit_Murattal_64kbps',
   },
-  { 
-    id: 'shuraym', 
-    name: 'Saud Al-Shuraym', 
+  {
+    id: 'shuraym',
+    name: 'Saud Al-Shuraym',
     arabicName: 'سعود الشريم',
-    folder: 'Saood_ash-Shuraym_128kbps'
+    folder: 'Saood_ash-Shuraym_128kbps',
   },
-  { 
-    id: 'rifai', 
-    name: 'Hani Ar-Rifai', 
+  {
+    id: 'rifai',
+    name: 'Hani Ar-Rifai',
     arabicName: 'هاني الرفاعي',
-    folder: 'Hani_Rifai_192kbps'
+    folder: 'Hani_Rifai_192kbps',
   },
 ];
 
-// Quran.com recitation IDs with public word-level audio segments.
-export const quranRecitationIds: Record<string, number> = {
-  alafasy: 7,
-  sudais: 3,
-  minshawi: 8,
-  husary: 6,
-  abdulbasit: 2,
-  shuraym: 10,
-  rifai: 5,
-};
+/** Reciter by id; unknown ids (including the old 'ar.alafasy') fall back to Alafasy. */
+export function getReciter(reciterId: string) {
+  return reciters.find((r) => r.id === reciterId) ?? reciters[0];
+}
 
-// Get audio URL for a specific ayah
-// Format: surahNumber padded to 3 digits + ayahNumber padded to 3 digits
+// Streaming URL for one ayah: <folder>/<surah 3 digits><ayah 3 digits>.mp3
 export function getAudioUrl(surahNumber: number, ayahNumber: number, reciterId: string): string {
-  const reciter = reciters.find(r => r.id === reciterId) || reciters[0];
+  const reciter = getReciter(reciterId);
   const surahPadded = surahNumber.toString().padStart(3, '0');
   const ayahPadded = ayahNumber.toString().padStart(3, '0');
-  const recitationId = quranRecitationIds[reciter.id];
-  if (recitationId) {
-    const quranAudioFolder: Record<number, string> = {
-      1: 'AbdulBaset/Mujawwad',
-      2: 'AbdulBaset/Murattal',
-      3: 'Sudais',
-      5: 'Hani_Rifai',
-      6: 'Husary',
-      7: 'Alafasy',
-      8: 'Minshawy_Mujawwad',
-      10: 'Shuraym',
-    };
-    const folder = quranAudioFolder[recitationId];
-    if (folder) return `https://verses.quran.com/${folder}/mp3/${surahPadded}${ayahPadded}.mp3`;
-  }
   return `https://everyayah.com/data/${reciter.folder}/${surahPadded}${ayahPadded}.mp3`;
 }
 

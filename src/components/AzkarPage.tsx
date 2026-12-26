@@ -1,3 +1,5 @@
+import { openShare } from '@/components/ShareSheet';
+import { recordAzkar } from '@/services/activity';
 import { useState, useRef } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -39,10 +41,7 @@ export function AzkarPage({ settings, onUpdateSettings }: AzkarPageProps) {
       },
     };
 
-    onUpdateSettings({
-      ...settings,
-      azkarProgress: newProgress,
-    });
+    onUpdateSettings(recordAzkar({ ...settings, azkarProgress: newProgress }, 1, new Date()));
   };
 
   const resetProgress = (dhikrId: number) => {
@@ -109,17 +108,9 @@ export function AzkarPage({ settings, onUpdateSettings }: AzkarPageProps) {
     toast({ title: "Copied", description: "Dhikr copied to clipboard" });
   };
 
-  const shareDhikr = async (dhikr: Dhikr) => {
+  const shareDhikr = (dhikr: Dhikr) => {
     const text = `${dhikr.arabic}\n\n${dhikr.translation}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Dhikr', text });
-      } catch (err) {
-        // User cancelled
-      }
-    } else {
-      copyDhikr(dhikr);
-    }
+    openShare({ kind: 'Dhikr', arabic: dhikr.arabic, translation: dhikr.translation, reference: category.name, text });
   };
 
   const progress = getProgress(currentDhikr.id);
@@ -313,6 +304,7 @@ export function AzkarPage({ settings, onUpdateSettings }: AzkarPageProps) {
                     <Button
                       variant="outline"
                       size="icon"
+                      aria-label="Reset this dhikr"
                       onClick={() => resetProgress(currentDhikr.id)}
                     >
                       <RefreshCw className="w-4 h-4" />

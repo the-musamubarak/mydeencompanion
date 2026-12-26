@@ -13,6 +13,13 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Launch: the window behind the page is the splash violet, not white (see MainActivity) -->
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+
+    <!-- Once the page is up: the normal light/dark window, seen behind the status and navigation bars -->
+    <style name="AppTheme.NoActionBar.Running">
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
     </style>
 
 

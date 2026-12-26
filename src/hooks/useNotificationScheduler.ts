@@ -27,7 +27,7 @@ function playAdhan(reciter: string) {
 }
 
 /**
- * Single scheduler for adhan, azkar, Quran and tasbeeh reminders.
+ * Single scheduler for adhan, azkar, Quran, streak and tasbeeh reminders.
  * - Native (Capacitor): re-registers upcoming OS notifications whenever settings change or the app opens/resumes.
  * - Web: checks the same schedule while the app is open and shows toast + browser notification.
  */
@@ -37,9 +37,14 @@ export function useNotificationScheduler(settings: UserSettings) {
 
   // Only the fields that influence the schedule should retrigger syncing.
   const scheduleSignature = JSON.stringify([
+    settings.prayerNotifications, // set when notifications are allowed (first-run setup), so the schedule is made at once
     settings.adhanNotificationsEnabled,
+    settings.adhanReciter, // the adhan heard is part of the notification
     settings.disabledAdhanPrayers,
     settings.calculationMethod,
+    settings.asrMadhab,
+    settings.highLatitudeRule,
+    settings.prayerAdjustments,
     settings.cachedLocation?.lat,
     settings.cachedLocation?.lng,
     settings.azkarReminderEnabled,
@@ -47,6 +52,9 @@ export function useNotificationScheduler(settings: UserSettings) {
     settings.eveningAzkarTime,
     settings.quranReminderEnabled,
     settings.quranReminderTime,
+    settings.streakReminderEnabled,
+    settings.streakReminderTime,
+    settings.lastReadDate, // reading today cancels tonight's streak reminder
     settings.tasbeehReminderEnabled,
     settings.tasbeehReminderInterval,
   ]);

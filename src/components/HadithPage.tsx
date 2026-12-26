@@ -1,270 +1,101 @@
-import { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, BookOpen, Heart, Share2, Copy, ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { hadithCategories, Hadith, HadithCategory } from '@/data/hadithData';
-import { UserSettings } from '@/hooks/useLocalStorage';
-import { cn } from '@/lib/utils';
-import { toast } from '@/hooks/use-toast';
-import { ShareMenu } from '@/components/ShareMenu';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Search, ChevronRight } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
+import { iconFor } from '@/components/hadith/topicIcons';
+import { getHadithIndex, type HadithIndex } from '@/services/contentLibrary';
+import { allHadiths } from '@/data/hadithData';
+import type { UserSettings } from '@/hooks/useLocalStorage';
 
 interface HadithPageProps {
   settings: UserSettings;
   onUpdateSettings: (settings: UserSettings) => void;
 }
 
-export function HadithPage({ settings, onUpdateSettings }: HadithPageProps) {
-  const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState<HadithCategory>(hadithCategories[0]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [shareContent, setShareContent] = useState<{ text: string; title: string } | null>(null);
+/** Hadith home: the classic collections, then every topic as a tile. */
+export function HadithPage(_: HadithPageProps) {
+  const [index, setIndex] = useState<HadithIndex | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState('');
 
-  const currentHadith = selectedCategory.hadiths[currentIndex];
+  useEffect(() => {
+    getHadithIndex().then(setIndex).catch(() => setFailed(true));
+  }, []);
 
-  const goNext = () => {
-    if (currentIndex < selectedCategory.hadiths.length - 1) {
-      setCurrentIndex(prev => prev + 1);
-    }
-  };
-
-  const goPrev = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(prev => prev - 1);
-    }
-  };
-
-  const handleCategoryChange = (category: HadithCategory) => {
-    setSelectedCategory(category);
-    setCurrentIndex(0);
-  };
-
-  const copyHadith = (hadith: Hadith) => {
-    const text = `${hadith.arabic}\n\n${hadith.transliteration}\n\n${hadith.translation}\n\n— ${hadith.source}`;
-    navigator.clipboard.writeText(text);
-    toast({
-      title: "Copied",
-      description: "Hadith copied to clipboard"
-    });
-  };
-
-  const shareHadith = (hadith: Hadith) => {
-    const text = `${hadith.arabic}\n\n${hadith.translation}\n\n— ${hadith.source}`;
-    setShareContent({
-      text,
-      title: `Hadith - ${selectedCategory.name}`
-    });
-  };
-
-  const isFavorite = (hadithId: number) => {
-    return settings.favoriteHadiths?.includes(hadithId) || false;
-  };
-
-  const toggleFavorite = (hadithId: number) => {
-    const favorites = settings.favoriteHadiths || [];
-    const newFavorites = isFavorite(hadithId)
-      ? favorites.filter(id => id !== hadithId)
-      : [...favorites, hadithId];
-    
-    onUpdateSettings({
-      ...settings,
-      favoriteHadiths: newFavorites
-    });
-  };
-
-  // Handle touch/swipe
-  const handleTouchStart = useRef<number>(0);
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    const diff = handleTouchStart.current - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) {
-        goNext();
-      } else {
-        goPrev();
-      }
-    }
-  };
+  const q = query.trim().toLowerCase();
+  const matches = (name: string) => !q || name.toLowerCase().includes(q);
+  const collections = [
+    { id: 'essential', name: 'Essential Hadith', count: allHadiths.length, hint: 'Hand-picked, with source references' },
+    ...(index?.collections ?? []).map((c) => ({ id: c.id, name: c.name, count: c.count, hint: c.id === 'nawawi' ? 'The classic forty, plus two' : 'Words of Allah in the Prophet’s ﷺ speech' })),
+  ].filter((c) => matches(c.name));
+  const topics = (index?.topics ?? []).filter((t) => matches(t.name));
 
   return (
-    <div className="min-h-screen page-backdrop pb-28">
-      {/* Header */}
-      <div className="sticky top-0 z-40 glass-nav border-b border-border/60">
-        <div className="p-4">
-          <div className="flex items-center gap-3 mb-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div className="w-10 h-10 rounded-full gradient-primary flex items-center justify-center">
-              <BookOpen className="w-5 h-5 text-primary-foreground" />
+    <div className="min-h-screen bg-background pb-32">
+      <PageHeader title="Hadith" back />
+      <div className="space-y-5 px-4">
+        <label className="search-field">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search topics, e.g. patience, charity, parents..."
+            className="h-full w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            aria-label="Search hadith topics"
+          />
+          <Search className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        </label>
+
+        {collections.length > 0 && (
+          <section aria-labelledby="collections-h">
+            <h2 id="collections-h" className="mb-2 px-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Collections</h2>
+            <div className="space-y-3">
+              {collections.map(({ id, name, count, hint }) => {
+                const Icon = iconFor(id);
+                return (
+                  <Link key={id} to={`/hadith/${id}`} className="card-premium flex items-center gap-4 p-4 transition-transform active:scale-[0.99]">
+                    <span className="icon-tile h-14 w-14 shrink-0 rounded-xl"><Icon className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-lg text-foreground">{name}</span>
+                      <span className="block truncate text-sm text-muted-foreground">{count} hadith · {hint}</span>
+                    </span>
+                    <ChevronRight className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                );
+              })}
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-foreground">Hadith</h1>
-              <p className="text-sm text-muted-foreground">Sayings of Prophet <span className="font-amiri">ﷺ</span></p>
+          </section>
+        )}
+
+        <section aria-labelledby="topics-h">
+          <h2 id="topics-h" className="mb-2 px-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Topics</h2>
+          {failed && <p className="card-premium p-4 text-sm text-muted-foreground">The hadith library could not be loaded. Close and reopen the app, then try again.</p>}
+          {!index && !failed && (
+            <div className="grid grid-cols-2 gap-3" aria-busy="true">
+              {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-[4.75rem] animate-pulse rounded-2xl bg-muted" />)}
             </div>
-          </div>
-
-          {/* Category Pills */}
-          <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar">
-            {hadithCategories.map(category => (
-              <button
-                key={category.id}
-                onClick={() => handleCategoryChange(category)}
-                className={cn(
-                  'px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all',
-                  selectedCategory.id === category.id
-                    ? 'gradient-primary text-primary-foreground'
-                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                )}
-              >
-                {category.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Hadith Card with Swipe */}
-      <div 
-        ref={containerRef}
-        className="p-4"
-        onTouchStart={(e) => { handleTouchStart.current = e.touches[0].clientX; }}
-        onTouchEnd={handleTouchEnd}
-      >
-        <div className="relative">
-          {/* Navigation Arrows */}
-          <div className="absolute inset-y-0 -left-2 flex items-center z-10">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={goPrev}
-              disabled={currentIndex === 0}
-              className="h-12 w-12 rounded-full bg-background/80 backdrop-blur-sm shadow-lg disabled:opacity-30"
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </Button>
-          </div>
-          
-          <div className="absolute inset-y-0 -right-2 flex items-center z-10">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={goNext}
-              disabled={currentIndex === selectedCategory.hadiths.length - 1}
-              className="h-12 w-12 rounded-full bg-background/80 backdrop-blur-sm shadow-lg disabled:opacity-30"
-            >
-              <ChevronRight className="w-6 h-6" />
-            </Button>
-          </div>
-
-          {/* Hadith Content */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentHadith.id}
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -50 }}
-              className="mx-8"
-            >
-              <div className="bg-card rounded-card border border-border/70 shadow-card p-6 min-h-[400px] flex flex-col">
-                {/* Category Badge */}
-                <div className="flex items-center justify-between mb-4">
-                  <span className="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-                    {selectedCategory.arabicName}
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            {topics.map(({ id, name, count }) => {
+              const Icon = iconFor(id);
+              return (
+                <Link key={id} to={`/hadith/${id}`} className="card-premium flex items-center gap-3 p-3.5 transition-transform active:scale-[0.98]">
+                  <span className="icon-tile h-12 w-12 shrink-0 rounded-xl"><Icon className="h-6 w-6" strokeWidth={1.6} aria-hidden="true" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-[0.95rem] font-medium leading-snug text-foreground">{name}</span>
+                    <span className="block text-xs text-muted-foreground">{count} hadith</span>
                   </span>
-                  <span className="text-xs text-muted-foreground">
-                    {currentIndex + 1} / {selectedCategory.hadiths.length}
-                  </span>
-                </div>
+                </Link>
+              );
+            })}
+          </div>
+          {index && collections.length === 0 && topics.length === 0 && <p className="py-10 text-center text-muted-foreground">Nothing matches "{query}"</p>}
+        </section>
 
-                {/* Arabic Text */}
-                <p className="font-amiri text-xl text-right text-foreground leading-loose mb-4" dir="rtl">
-                  {currentHadith.arabic}
-                </p>
-
-                {/* Transliteration */}
-                <div className="mb-4">
-                  <p className="text-xs text-muted-foreground mb-1">Transliteration</p>
-                  <p className="text-sm text-foreground italic">{currentHadith.transliteration}</p>
-                </div>
-
-                {/* Translation */}
-                <div className="mb-4 flex-1">
-                  <p className="text-xs text-muted-foreground mb-1">Translation</p>
-                  <p className="text-foreground">{currentHadith.translation}</p>
-                </div>
-
-                {/* Source & Narrator */}
-                <div className="border-t border-border pt-4 mt-auto">
-                  <p className="text-sm text-primary font-medium">{currentHadith.source}</p>
-                  {currentHadith.narrator && (
-                    <p className="text-xs text-muted-foreground">Narrated by {currentHadith.narrator}</p>
-                  )}
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-center gap-4 mt-4">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => toggleFavorite(currentHadith.id)}
-                    className={cn(
-                      "rounded-full",
-                      isFavorite(currentHadith.id) && "text-destructive"
-                    )}
-                  >
-                    <Heart className={cn("w-5 h-5", isFavorite(currentHadith.id) && "fill-current")} />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => copyHadith(currentHadith)}
-                    className="rounded-full"
-                  >
-                    <Copy className="w-5 h-5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => shareHadith(currentHadith)}
-                    className="rounded-full"
-                  >
-                    <Share2 className="w-5 h-5" />
-                  </Button>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Progress Dots */}
-        <div className="flex justify-center gap-1.5 mt-4">
-          {selectedCategory.hadiths.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => setCurrentIndex(index)}
-              className={cn(
-                "w-2 h-2 rounded-full transition-all",
-                index === currentIndex
-                  ? "bg-primary w-6"
-                  : "bg-muted-foreground/30"
-              )}
-            />
-          ))}
-        </div>
+        <p className="px-1 pb-2 text-xs leading-relaxed text-muted-foreground">
+          Hadith are taken from Sahih al-Bukhari, Sahih Muslim, an-Nawawi’s Forty and the Forty Hadith Qudsi. See About for sources and licences.
+        </p>
       </div>
-
-      {/* Swipe Hint */}
-      <p className="text-center text-xs text-muted-foreground mt-2">
-        Swipe or use arrows to navigate
-      </p>
-
-      {/* Share Menu */}
-      <ShareMenu
-        isOpen={!!shareContent}
-        onClose={() => setShareContent(null)}
-        content={shareContent || { text: '', title: '' }}
-      />
     </div>
   );
 }

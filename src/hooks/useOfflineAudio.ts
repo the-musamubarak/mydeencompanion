@@ -34,6 +34,23 @@ async function openDB(): Promise<IDBDatabase> {
   });
 }
 
+/** Key under which one downloaded ayah is stored. */
+export const offlineAudioKey = (surahNumber: number, ayahNumber: number, reciterId: string) =>
+  `surah-${surahNumber}-ayah-${ayahNumber}-${reciterId}`;
+
+/**
+ * Object URL for a downloaded ayah, or null when it was not downloaded. Used by the player before it streams.
+ * The caller must URL.revokeObjectURL() it when done.
+ */
+export async function findOfflineAudioUrl(surahNumber: number, ayahNumber: number, reciterId: string): Promise<string | null> {
+  try {
+    const blob = await getAudio(offlineAudioKey(surahNumber, ayahNumber, reciterId));
+    return blob && blob.size > 0 ? URL.createObjectURL(blob) : null;
+  } catch {
+    return null;
+  }
+}
+
 // Store audio blob in IndexedDB
 async function storeAudio(key: string, blob: Blob): Promise<void> {
   const db = await openDB();
@@ -168,9 +185,13 @@ export function useOfflineAudio() {
 
         // Fetch and store
         const response = await fetch(url);
-        if (!response.ok) throw new Error('Failed to fetch audio');
-        
+        if (!response.ok) throw new Error(`Audio request failed (${response.status})`);
+
         const blob = await response.blob();
+        // A missing file can come back as a small HTML error page; never store that as audio.
+        if (blob.size < 1024 || !/audio|octet-stream/.test(blob.type || 'audio/mpeg')) {
+          throw new Error('The server did not return audio');
+        }
         await storeAudio(key, blob);
         
         completed++;
@@ -189,19 +210,20 @@ export function useOfflineAudio() {
       }
     }
 
-    // Mark as completed
+    // Mark as completed. A surah counts as downloaded only when every ayah was saved.
+    const ok = completed === ayahUrls.length;
     setState(prev => ({
       ...prev,
-      downloads: prev.downloads.map(d => 
+      downloads: prev.downloads.map(d =>
         d.surahNumber === surahNumber && d.reciterId === reciterId
-          ? { ...d, status: completed === ayahUrls.length ? 'completed' : 'error' }
+          ? { ...d, status: ok ? 'completed' : 'error' }
           : d
       ),
-      downloadedSurahs: [
-        ...prev.downloadedSurahs,
-        { surahNumber, reciterId }
-      ]
+      downloadedSurahs: ok && !prev.downloadedSurahs.some(s => s.surahNumber === surahNumber && s.reciterId === reciterId)
+        ? [...prev.downloadedSurahs, { surahNumber, reciterId }]
+        : prev.downloadedSurahs,
     }));
+    return ok;
   }, []);
 
   const getOfflineAudioUrl = useCallback(async (

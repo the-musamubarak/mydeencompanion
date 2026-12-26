@@ -1,13 +1,17 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, MapPin, Bell, BellOff, Sunrise, CloudSun, Clock, RefreshCw, MapPinOff, Loader2, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, MapPin, Bell, BellOff, CloudSun, Clock, RefreshCw, MapPinOff, Loader2, Volume2, VolumeX, Minus, Plus } from 'lucide-react';
 import { CrescentIcon, SunriseIcon, SunIcon, SunsetIcon } from '@/components/icons/IslamicIcons';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
 import { UserSettings } from '@/hooks/useLocalStorage';
-import { Coordinates, PrayerTimes as AdhanPrayerTimes, CalculationMethod, SunnahTimes } from 'adhan';
+import { useNow } from '@/hooks/useNow';
+import { cn } from '@/lib/utils';
+import { formatHijri, toHijri } from '@/lib/hijri';
+import { SkyArc } from '@/components/sky/SkyArc';
+import { skyArc, skyPeriod } from '@/components/sky/sky';
 import {
   Select,
   SelectContent,
@@ -18,6 +22,18 @@ import {
 import { Label } from "@/components/ui/label";
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
+import { reverseGeocode } from '@/services/location';
+import {
+  CALCULATION_METHODS,
+  MAX_ADJUSTMENT,
+  PRAYER_ARABIC_NAMES,
+  type PrayerName,
+  formatPrayerClock,
+  formatRemaining,
+  getDayTimes,
+  getNextAndCurrent,
+} from '@/services/prayerTimes';
+import { requestExactAlarms, requestNotificationPermission } from '@/services/notifications';
 
 // Local Adhan audio files (offline)
 const ADHAN_RECITERS = {
@@ -26,678 +42,397 @@ const ADHAN_RECITERS = {
   madinah: { name: 'Madinah', url: '/audio/adhan-madinah.mp3' },
 };
 
-// Calculation methods
-const CALCULATION_METHODS = {
-  MuslimWorldLeague: { name: 'Muslim World League', method: CalculationMethod.MuslimWorldLeague },
-  Egyptian: { name: 'Egyptian General Authority', method: CalculationMethod.Egyptian },
-  Karachi: { name: 'University of Islamic Sciences, Karachi', method: CalculationMethod.Karachi },
-  UmmAlQura: { name: 'Umm Al-Qura University, Makkah', method: CalculationMethod.UmmAlQura },
-  Dubai: { name: 'Dubai', method: CalculationMethod.Dubai },
-  MoonsightingCommittee: { name: 'Moonsighting Committee', method: CalculationMethod.MoonsightingCommittee },
-  NorthAmerica: { name: 'Islamic Society of North America', method: CalculationMethod.NorthAmerica },
-  Kuwait: { name: 'Kuwait', method: CalculationMethod.Kuwait },
-  Qatar: { name: 'Qatar', method: CalculationMethod.Qatar },
-  Singapore: { name: 'Singapore', method: CalculationMethod.Singapore },
-  Tehran: { name: 'Institute of Geophysics, Tehran', method: CalculationMethod.Tehran },
-  Turkey: { name: 'Diyanet İşleri Başkanlığı, Turkey', method: CalculationMethod.Turkey },
+const PRAYER_ICONS: Record<PrayerName, React.ElementType> = {
+  Fajr: CrescentIcon,
+  Sunrise: SunriseIcon,
+  Dhuhr: SunIcon,
+  Asr: CloudSun,
+  Maghrib: SunsetIcon,
+  Isha: CrescentIcon,
 };
+
+type SettingsUpdate = UserSettings | ((prev: UserSettings) => UserSettings);
 
 interface PrayerTimesPageProps {
   settings: UserSettings;
-  onUpdateSettings: (settings: UserSettings) => void;
+  onUpdateSettings: (settings: SettingsUpdate) => void;
 }
 
 interface PrayerTime {
-  name: string;
+  name: PrayerName;
   arabicName: string;
+  /** Clock time for display, in the phone's time zone. */
   time: string;
+  at: Date;
   icon: React.ElementType;
 }
 
-interface CachedPrayerTimes {
-  date: string;
-  lat: number;
-  lng: number;
-  method: string;
-  times: {
-    Fajr: string;
-    Sunrise: string;
-    Dhuhr: string;
-    Asr: string;
-    Maghrib: string;
-    Isha: string;
-  };
-}
-
-interface ReverseLocation {
-  city?: string;
-  state?: string;
-  country?: string;
-  name: string;
-}
-
-async function reverseGeocode(latitude: number, longitude: number): Promise<ReverseLocation | null> {
-  try {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 5000);
-    const response = await fetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
-      { signal: controller.signal }
-    );
-    window.clearTimeout(timeoutId);
-    if (!response.ok) return null;
-    const data = await response.json();
-    const city = data.city || data.locality || data.principalSubdivision || '';
-    const state = data.principalSubdivision || data.adminName1 || '';
-    const country = data.countryName || data.countryCode || '';
-    const parts = [city, state, country].filter((part, index, all) => part && all.indexOf(part) === index);
-    return {
-      city: city || undefined,
-      state: state || undefined,
-      country: country || undefined,
-      name: parts.join(', ') || `${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E`,
-    };
-  } catch (error) {
-    console.warn('Reverse geocoding failed:', error);
-    return null;
-  }
-}
-
-// Fetch prayer times from AlAdhan API with offline fallback
-async function fetchPrayerTimes(
-  latitude: number, 
-  longitude: number, 
-  method: string = 'MuslimWorldLeague'
-): Promise<PrayerTime[]> {
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const cacheKey = 'cached_prayer_times';
-  
-  // Check cache first
-  const cachedData = localStorage.getItem(cacheKey);
-  if (cachedData) {
-    try {
-      const cached: CachedPrayerTimes = JSON.parse(cachedData);
-      // Use cache if same day, same location (within 0.01 degrees), and same method
-      if (
-        cached.date === today &&
-        Math.abs(cached.lat - latitude) < 0.01 &&
-        Math.abs(cached.lng - longitude) < 0.01 &&
-        cached.method === method
-      ) {
-        return formatPrayerTimes(cached.times);
-      }
-    } catch (e) {
-      console.error('Cache parse error:', e);
-    }
-  }
-  
-  // Method mapping for API
-  const methodMap: Record<string, number> = {
-    MuslimWorldLeague: 3,
-    Egyptian: 5,
-    Karachi: 1,
-    UmmAlQura: 4,
-    Dubai: 8,
-    MoonsightingCommittee: 15,
-    NorthAmerica: 2,
-    Kuwait: 9,
-    Qatar: 10,
-    Singapore: 11,
-    Tehran: 7,
-    Turkey: 13,
-  };
-  
-  try {
-    const apiMethod = methodMap[method] || 3;
-    const response = await fetch(
-      `https://api.aladhan.com/v1/timings?latitude=${latitude}&longitude=${longitude}&method=${apiMethod}`
-    );
-    
-    if (!response.ok) throw new Error('API request failed');
-    
-    const data = await response.json();
-    const timings = data.data.timings;
-    
-    const times = {
-      Fajr: timings.Fajr,
-      Sunrise: timings.Sunrise,
-      Dhuhr: timings.Dhuhr,
-      Asr: timings.Asr,
-      Maghrib: timings.Maghrib,
-      Isha: timings.Isha,
-    };
-    
-    // Cache the result
-    const cacheData: CachedPrayerTimes = {
-      date: today,
-      lat: latitude,
-      lng: longitude,
-      method,
-      times,
-    };
-    localStorage.setItem(cacheKey, JSON.stringify(cacheData));
-    
-    return formatPrayerTimes(times);
-  } catch (error) {
-    console.error('API fetch failed, using offline calculation:', error);
-    // Fallback to offline calculation
-    return calculatePrayerTimesOffline(latitude, longitude, method);
-  }
-}
-
-// Offline calculation using adhan library
-function calculatePrayerTimesOffline(
-  latitude: number, 
-  longitude: number,
-  method: string = 'MuslimWorldLeague'
-): PrayerTime[] {
-  const coordinates = new Coordinates(latitude, longitude);
-  const methodConfig = CALCULATION_METHODS[method as keyof typeof CALCULATION_METHODS];
-  const params = methodConfig ? methodConfig.method() : CalculationMethod.MuslimWorldLeague();
-  
-  const prayerTimes = new AdhanPrayerTimes(coordinates, new Date(), params);
-  
-  const formatTime = (time: Date) => {
-    return time.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).replace(/^24:/, '00:');
-  };
-
-  const times = {
-    Fajr: formatTime(prayerTimes.fajr),
-    Sunrise: formatTime(prayerTimes.sunrise),
-    Dhuhr: formatTime(prayerTimes.dhuhr),
-    Asr: formatTime(prayerTimes.asr),
-    Maghrib: formatTime(prayerTimes.maghrib),
-    Isha: formatTime(prayerTimes.isha),
-  };
-  
-  return formatPrayerTimes(times);
-}
-
-function formatPrayerTimes(times: { Fajr: string; Sunrise: string; Dhuhr: string; Asr: string; Maghrib: string; Isha: string }): PrayerTime[] {
-  const formatTo12Hour = (time24: string) => {
-    const [hours, minutes] = time24.split(':').map(Number);
-    const period = hours >= 12 ? 'PM' : 'AM';
-    const hours12 = hours % 12 || 12;
-    return `${hours12}:${minutes.toString().padStart(2, '0')} ${period}`;
-  };
-  
-  return [
-    { name: 'Fajr', arabicName: 'الفجر', time: formatTo12Hour(times.Fajr), icon: CrescentIcon },
-    { name: 'Sunrise', arabicName: 'الشروق', time: formatTo12Hour(times.Sunrise), icon: SunriseIcon },
-    { name: 'Dhuhr', arabicName: 'الظهر', time: formatTo12Hour(times.Dhuhr), icon: SunIcon },
-    { name: 'Asr', arabicName: 'العصر', time: formatTo12Hour(times.Asr), icon: CloudSun },
-    { name: 'Maghrib', arabicName: 'المغرب', time: formatTo12Hour(times.Maghrib), icon: SunsetIcon },
-    { name: 'Isha', arabicName: 'العشاء', time: formatTo12Hour(times.Isha), icon: CrescentIcon },
-  ];
-}
-
-function getNextPrayer(prayerTimes: PrayerTime[]): { prayer: PrayerTime; remaining: string } | null {
-  const now = new Date();
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-  
-  for (const prayer of prayerTimes) {
-    const [time, period] = prayer.time.split(' ');
-    const [hours, mins] = time.split(':').map(Number);
-    let prayerHours = hours;
-    if (period === 'PM' && hours !== 12) prayerHours += 12;
-    if (period === 'AM' && hours === 12) prayerHours = 0;
-    
-    const prayerMinutes = prayerHours * 60 + mins;
-    
-    if (prayerMinutes > currentMinutes) {
-      const diff = prayerMinutes - currentMinutes;
-      const h = Math.floor(diff / 60);
-      const m = diff % 60;
-      return { 
-        prayer, 
-        remaining: h > 0 ? `${h}h ${m}m` : `${m}m` 
-      };
-    }
-  }
-  
-  // Next prayer is Fajr tomorrow
-  return { prayer: prayerTimes[0], remaining: 'Tomorrow' };
-}
 
 type LocationStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable';
 
 export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageProps) {
   const navigate = useNavigate();
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(
-    settings.cachedLocation ? { lat: settings.cachedLocation.lat, lng: settings.cachedLocation.lng } : null
-  );
+  const now = useNow();
+  const hasSavedLocation = !!settings.cachedLocation;
   const [locationName, setLocationName] = useState(settings.cachedLocation?.name || '');
-  const [locationStatus, setLocationStatus] = useState<LocationStatus>(
-    settings.cachedLocation ? 'granted' : 'idle'
-  );
-  const [prayerTimes, setPrayerTimes] = useState<PrayerTime[]>([]);
-  const [nextPrayer, setNextPrayer] = useState<{ prayer: PrayerTime; remaining: string } | null>(null);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(settings.prayerNotifications || false);
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>(hasSavedLocation ? 'granted' : 'idle');
   const [playingAdhan, setPlayingAdhan] = useState<string | null>(null);
   const adhanAudioRef = useRef<HTMLAudioElement | null>(null);
-  
+
   const adhanReciter = settings.adhanReciter || 'mishary';
   const disabledAdhanPrayers = settings.disabledAdhanPrayers || [];
   const calculationMethod = settings.calculationMethod || 'MuslimWorldLeague';
-  
-  const playAdhan = (prayerName: string) => {
-    // Check if Adhan is disabled for this prayer
-    if (disabledAdhanPrayers.includes(prayerName)) {
-      toast({ title: 'Adhan Disabled', description: `Adhan is turned off for ${prayerName}` });
-      return;
-    }
-    
-    // If same prayer is playing, stop it
-    if (playingAdhan === prayerName) {
-      if (adhanAudioRef.current) {
-        adhanAudioRef.current.pause();
-        adhanAudioRef.current.currentTime = 0;
+  const asrMadhab = settings.asrMadhab ?? 'standard';
+  const adjustments = settings.prayerAdjustments ?? {};
+  const notificationsEnabled = settings.adhanNotificationsEnabled;
+  const adjustmentsKey = JSON.stringify(adjustments);
+
+  // Every time comes from the shared engine, so this page, Home, the widget and the adhan always agree.
+  const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const prayerTimes: PrayerTime[] = useMemo(
+    () =>
+      getDayTimes(settings, now).map((p) => ({
+        name: p.name,
+        arabicName: PRAYER_ARABIC_NAMES[p.name],
+        time: formatPrayerClock(p.time),
+        at: p.time,
+        icon: PRAYER_ICONS[p.name],
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      dayKey,
+      settings.cachedLocation?.lat,
+      settings.cachedLocation?.lng,
+      calculationMethod,
+      asrMadhab,
+      settings.highLatitudeRule,
+      adjustmentsKey,
+    ]
+  );
+
+  const { next } = getNextAndCurrent(settings, now);
+  const nextPrayer = next
+    ? {
+        prayer: {
+          name: next.name,
+          arabicName: PRAYER_ARABIC_NAMES[next.name],
+          time: formatPrayerClock(next.time),
+          at: next.time,
+          icon: PRAYER_ICONS[next.name],
+        } as PrayerTime,
+        remaining: formatRemaining(next.time, now),
+        tomorrow: next.time.getDate() !== now.getDate(),
       }
+    : null;
+
+  const update = useCallback(
+    (patch: Partial<UserSettings>) => onUpdateSettings((prev) => ({ ...prev, ...patch })),
+    [onUpdateSettings]
+  );
+
+  const playAdhan = (prayerName: string) => {
+    if (playingAdhan === prayerName) {
+      adhanAudioRef.current?.pause();
+      if (adhanAudioRef.current) adhanAudioRef.current.currentTime = 0;
       setPlayingAdhan(null);
       return;
     }
-    
-    // Stop any currently playing adhan
-    if (adhanAudioRef.current) {
-      adhanAudioRef.current.pause();
-      adhanAudioRef.current.currentTime = 0;
-    }
-    
-    // Create and play local audio
+    adhanAudioRef.current?.pause();
     const reciterData = ADHAN_RECITERS[adhanReciter];
     const audio = new Audio(reciterData.url);
     adhanAudioRef.current = audio;
-    
     setPlayingAdhan(prayerName);
-    
-    audio.play().then(() => {
-      toast({ title: 'Playing Adhan', description: `${prayerName} - ${reciterData.name}` });
-    }).catch((err) => {
+    audio.play().catch((err) => {
       console.error('Audio playback error:', err);
       setPlayingAdhan(null);
-      toast({ title: 'Audio Error', description: 'Unable to play Adhan.', variant: 'destructive' });
+      toast({ title: "Couldn't play the adhan", description: 'Check that your phone is not on silent and try again.', variant: 'destructive' });
     });
-    
-    audio.onended = () => {
-      setPlayingAdhan(null);
-    };
+    audio.onended = () => setPlayingAdhan(null);
   };
-  
+
   const toggleAdhanForPrayer = (prayerName: string) => {
-    const newDisabled = disabledAdhanPrayers.includes(prayerName)
-      ? disabledAdhanPrayers.filter(p => p !== prayerName)
-      : [...disabledAdhanPrayers, prayerName];
-    
-    onUpdateSettings({ ...settings, disabledAdhanPrayers: newDisabled });
-    toast({ 
-      title: disabledAdhanPrayers.includes(prayerName) ? 'Adhan Enabled' : 'Adhan Disabled',
-      description: `${prayerName} Adhan ${disabledAdhanPrayers.includes(prayerName) ? 'enabled' : 'disabled'}`
+    const enabling = disabledAdhanPrayers.includes(prayerName);
+    update({
+      disabledAdhanPrayers: enabling
+        ? disabledAdhanPrayers.filter((p) => p !== prayerName)
+        : [...disabledAdhanPrayers, prayerName],
     });
+    toast({ title: enabling ? `${prayerName} adhan on` : `${prayerName} adhan off` });
   };
-  
+
   const changeReciter = (reciter: 'mishary' | 'makkah' | 'madinah') => {
-    onUpdateSettings({ ...settings, adhanReciter: reciter });
-    toast({ title: 'Reciter Changed', description: ADHAN_RECITERS[reciter].name });
+    update({ adhanReciter: reciter });
+    toast({ title: 'Adhan voice changed', description: ADHAN_RECITERS[reciter].name });
   };
-  
+
   const changeCalculationMethod = (method: string) => {
-    onUpdateSettings({ ...settings, calculationMethod: method });
-    // Refetch prayer times with new method
-    if (location) {
-      fetchPrayerTimes(location.lat, location.lng, method).then(times => {
-        setPrayerTimes(times);
-        setNextPrayer(getNextPrayer(times));
-      });
-    }
-    toast({ title: 'Calculation Method Changed', description: CALCULATION_METHODS[method as keyof typeof CALCULATION_METHODS]?.name || method });
+    update({ calculationMethod: method });
+    toast({ title: 'Calculation method changed', description: CALCULATION_METHODS[method]?.name || method });
   };
-  
-  // Cleanup audio on unmount
-  useEffect(() => {
-    return () => {
-      if (adhanAudioRef.current) {
-        adhanAudioRef.current.pause();
+
+  const changeAdjustment = (name: PrayerName, delta: number) => {
+    const current = adjustments[name] ?? 0;
+    const value = Math.max(-MAX_ADJUSTMENT, Math.min(MAX_ADJUSTMENT, current + delta));
+    update({ prayerAdjustments: { ...adjustments, [name]: value } });
+  };
+
+  useEffect(() => () => adhanAudioRef.current?.pause(), []);
+
+  /**
+   * Gets a fresh location. With `quiet`, failures keep the saved location without showing an error
+   * (used on open, so the page never greets the user with a red toast).
+   */
+  const requestLocation = useCallback(async (quiet = false) => {
+    // A quiet refresh keeps showing the saved times instead of a loading screen.
+    if (!(quiet && settings.cachedLocation)) setLocationStatus('requesting');
+
+    const keepSaved = (message: string) => {
+      if (settings.cachedLocation) {
+        setLocationStatus('granted');
+        setLocationName(settings.cachedLocation.name || '');
+        if (!quiet) toast({ title: "Couldn't refresh your location", description: `${message} Using your saved location.` });
+      } else {
+        setLocationStatus('denied');
+        setLocationName('');
+        if (!quiet) toast({ title: "Couldn't get your location", description: message, variant: 'destructive' });
       }
     };
-  }, []);
-  
-  const requestLocation = useCallback(async () => {
-    setLocationStatus('requesting');
-    setLocationName('Getting your location...');
 
     const applyLocation = async (latitude: number, longitude: number) => {
-      setLocation({ lat: latitude, lng: longitude });
       setLocationStatus('granted');
-      const coordinateName = `${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E`;
-      const name = settings.cachedLocation?.name || coordinateName;
-      setLocationName(name);
-      onUpdateSettings({
-        ...settings,
-        cachedLocation: { lat: latitude, lng: longitude, name },
-      });
-
-      const reverseLocation = await reverseGeocode(latitude, longitude);
-      if (reverseLocation) {
-        setLocationName(reverseLocation.name);
-        onUpdateSettings({
-          ...settings,
-          cachedLocation: {
-            lat: latitude,
-            lng: longitude,
-            name: reverseLocation.name,
-            city: reverseLocation.city,
-            state: reverseLocation.state,
-            country: reverseLocation.country,
-          },
-        });
-      }
-
-      try {
-        const times = await fetchPrayerTimes(latitude, longitude, calculationMethod);
-        setPrayerTimes(times);
-        setNextPrayer(getNextPrayer(times));
-        toast({
-          title: 'Location Updated',
-          description: 'Prayer times calculated for your location.',
-        });
-      } catch (error) {
-        console.error('Failed to calculate prayer times:', error);
-        setLocationStatus('denied');
-        setLocationName('Prayer times unavailable');
-        toast({
-          title: 'Prayer Times Error',
-          description: 'The location was found, but prayer times could not be calculated.',
-          variant: 'destructive',
-        });
+      const coordinateName = `${latitude.toFixed(4)}°, ${longitude.toFixed(4)}°`;
+      onUpdateSettings((prev) => ({
+        ...prev,
+        cachedLocation: { lat: latitude, lng: longitude, name: prev.cachedLocation?.name || coordinateName },
+      }));
+      setLocationName((n) => n || coordinateName);
+      const place = await reverseGeocode(latitude, longitude);
+      if (place) {
+        setLocationName(place.name);
+        onUpdateSettings((prev) => ({
+          ...prev,
+          cachedLocation: { lat: latitude, lng: longitude, name: place.name, city: place.city, state: place.state, country: place.country },
+        }));
       }
     };
 
     if (Capacitor.isNativePlatform()) {
       try {
+        // Some platforms report 'limited' (approximate location), which the plugin's types do not list
+        const allowed = (status: string) => status === 'granted' || status === 'limited';
         let permission = await Geolocation.checkPermissions();
-        if (permission.location !== 'granted' && permission.location !== 'limited') {
-          permission = await Geolocation.requestPermissions();
-        }
-        if (permission.location !== 'granted' && permission.location !== 'limited') {
-          throw new Error('PERMISSION_DENIED');
-        }
-        const position = await Geolocation.getCurrentPosition({
-          enableHighAccuracy: true,
-          timeout: 15000,
-          maximumAge: 0,
-        });
+        if (!allowed(permission.location)) permission = await Geolocation.requestPermissions();
+        if (!allowed(permission.location)) throw new Error('PERMISSION_DENIED');
+        const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
         await applyLocation(position.coords.latitude, position.coords.longitude);
       } catch (error) {
         console.error('Native location error:', error);
-        if (settings.cachedLocation) {
-          setLocationStatus('granted');
-          setLocationName(settings.cachedLocation.name);
-        } else {
-          setLocationStatus('denied');
-          setLocationName('Location not available');
-        }
-        toast({
-          title: 'Location Error',
-          description: settings.cachedLocation
-            ? 'Could not refresh location. Using your saved location.'
-            : error instanceof Error && error.message === 'PERMISSION_DENIED'
-              ? 'Location permission was denied. Enable it in app settings.'
-              : 'Could not get your location. Check GPS and try again.',
-          variant: 'destructive',
-        });
+        keepSaved(
+          error instanceof Error && error.message === 'PERMISSION_DENIED'
+            ? 'Location permission is off. Turn it on in the app settings.'
+            : 'Check that location (GPS) is on and try again.'
+        );
       }
       return;
     }
 
     if (!navigator.geolocation) {
-      setLocationStatus('unavailable');
-      setLocationName('Geolocation not supported');
-      toast({ 
-        title: 'Location Unavailable', 
-        description: 'Your browser does not support geolocation.',
-        variant: 'destructive'
-      });
+      setLocationStatus(settings.cachedLocation ? 'granted' : 'unavailable');
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
-        await applyLocation(latitude, longitude);
-      },
+      (position) => applyLocation(position.coords.latitude, position.coords.longitude),
       (error) => {
-        let errorMessage = 'Unable to get your location.';
-        if (error.code === error.PERMISSION_DENIED) {
-          errorMessage = 'Location permission was denied. Please allow location access.';
-        } else if (error.code === error.POSITION_UNAVAILABLE) {
-          errorMessage = 'Location information is unavailable.';
-        } else if (error.code === error.TIMEOUT) {
-          errorMessage = 'Location request timed out.';
-        }
-        
-        if (settings.cachedLocation) {
-          setLocationStatus('granted');
-          setLocationName(settings.cachedLocation.name);
-        } else {
-          setLocationStatus('denied');
-          setLocation(null);
-          setLocationName('Location not available');
-        }
-        toast({ 
-          title: 'Location Error', 
-          description: settings.cachedLocation
-            ? `${errorMessage} Using your saved location.`
-            : errorMessage,
-          variant: 'destructive'
-        });
+        keepSaved(
+          error.code === error.PERMISSION_DENIED
+            ? 'Location permission is off. Allow it for this site.'
+            : error.code === error.TIMEOUT
+              ? 'The location request took too long.'
+              : 'Location is unavailable right now.'
+        );
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0 // Always get fresh location
-      }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
-  }, [calculationMethod]);
-  
-  // Request location on mount
-  useEffect(() => {
-    requestLocation();
-  }, [requestLocation]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onUpdateSettings, hasSavedLocation]);
 
-  // Calculate immediately from the saved location while a fresh fix is requested.
+  // On open: refresh the location quietly in the background.
   useEffect(() => {
-    if (!settings.cachedLocation) return;
-    fetchPrayerTimes(
-      settings.cachedLocation.lat,
-      settings.cachedLocation.lng,
-      calculationMethod
-    ).then((times) => {
-      setPrayerTimes(times);
-      setNextPrayer(getNextPrayer(times));
-    }).catch((error) => {
-      console.error('Saved-location calculation failed:', error);
-    });
-  }, [settings.cachedLocation?.lat, settings.cachedLocation?.lng, calculationMethod]);
-  
-  // Update remaining time every minute
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (prayerTimes.length > 0) {
-        setNextPrayer(getNextPrayer(prayerTimes));
-      }
-    }, 60000);
-    
-    return () => clearInterval(interval);
-  }, [prayerTimes]);
-  
+    requestLocation(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const toggleNotifications = async () => {
     if (!notificationsEnabled) {
-      if ('Notification' in window) {
-        // Check current permission status first
-        if (Notification.permission === 'denied') {
-          toast({ 
-            title: 'Notifications Blocked', 
-            description: 'Please enable notifications in your browser settings (click the lock icon in the address bar).',
-            variant: 'destructive'
-          });
-          return;
-        }
-        
-        const permission = await Notification.requestPermission();
-        if (permission === 'granted') {
-          setNotificationsEnabled(true);
-          onUpdateSettings({ ...settings, prayerNotifications: true });
-          toast({ title: 'Notifications Enabled', description: 'You will be notified before each prayer time.' });
-          // Show a test notification
-          new Notification('Prayer Notifications Active', {
-            body: 'You will receive prayer time reminders.',
-            icon: '/app-icon.png'
-          });
-        } else if (permission === 'denied') {
-          toast({ 
-            title: 'Permission Denied', 
-            description: 'Notifications are blocked. Please enable them in browser settings.',
-            variant: 'destructive'
-          });
-        } else {
-          toast({ 
-            title: 'Permission Required', 
-            description: 'Please allow notifications when prompted.',
-            variant: 'destructive'
-          });
-        }
-      } else {
-        toast({ 
-          title: 'Not Supported', 
-          description: 'Your browser does not support notifications.',
-          variant: 'destructive'
+      const granted = await requestNotificationPermission();
+      if (!granted) {
+        toast({
+          title: 'Notifications are blocked',
+          description: Capacitor.isNativePlatform()
+            ? 'Allow notifications for My Deen Companion in your phone settings.'
+            : 'Allow notifications for this site in your browser settings.',
+          variant: 'destructive',
         });
+        return;
       }
+      update({ adhanNotificationsEnabled: true });
+      // Android needs "Alarms & reminders" for the adhan to sound at the exact minute.
+      const exact = await requestExactAlarms();
+      toast(
+        exact
+          ? { title: 'Adhan notifications on', description: 'You will hear the adhan at each prayer time.' }
+          : {
+              title: 'Adhan on, but may be late',
+              description: 'Allow "Alarms & reminders" for My Deen Companion in your phone settings so the adhan sounds on time.',
+            }
+      );
     } else {
-      setNotificationsEnabled(false);
-      onUpdateSettings({ ...settings, prayerNotifications: false });
-      toast({ title: 'Notifications Disabled', description: 'Prayer reminders turned off.' });
+      update({ adhanNotificationsEnabled: false });
+      toast({ title: 'Adhan notifications off' });
     }
   };
 
   const prayersWithAdhan = prayerTimes.filter(p => p.name !== 'Sunrise');
 
+  const hijri = toHijri(now, settings.hijriAdjustment ?? 0);
+  const gregorian = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  const period = skyPeriod(settings, now);
+  const arc = skyArc(settings, now);
+  const nextKey = nextPrayer && !nextPrayer.tomorrow ? nextPrayer.prayer.name : null;
+
   return (
-    <div className="min-h-screen page-backdrop pb-28">
-      {/* Header */}
-      <div className="sticky top-0 z-40 glass-nav border-b border-border/60">
-        <div className="flex items-center gap-4 p-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="flex-1">
-            <h1 className="text-xl font-bold text-foreground">Prayer Times</h1>
-            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-              {locationStatus === 'requesting' ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : locationStatus === 'granted' ? (
-                <MapPin className="w-3 h-3 text-primary" />
-              ) : (
-                <MapPinOff className="w-3 h-3 text-destructive" />
-              )}
-              <span>{locationName}</span>
-            </div>
-          </div>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={requestLocation}
+    <div className="min-h-screen bg-background pb-28">
+      <header className={cn('sky px-4 pb-6 pt-[max(0.5rem,env(safe-area-inset-top))]', `sky-${period}`, (period === 'isha' || arc?.night) && 'sky-stars')}>
+        <div className="flex items-center gap-2 py-1">
+          <button type="button" className="sky-btn" onClick={() => navigate(-1)} aria-label="Back">
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <h1 className="flex-1 text-[1.2rem] font-semibold tracking-[-0.01em]">Prayer times</h1>
+          <button
+            type="button"
+            className="sky-btn"
+            onClick={() => requestLocation(false)}
             disabled={locationStatus === 'requesting'}
+            aria-label="Update my location"
           >
-            <RefreshCw className={`w-5 h-5 ${locationStatus === 'requesting' ? 'animate-spin' : ''}`} />
-          </Button>
+            <RefreshCw className={cn('h-5 w-5', locationStatus === 'requesting' && 'animate-spin')} aria-hidden="true" />
+          </button>
         </div>
-      </div>
-
-      <div className="p-4 space-y-4">
-        {/* Location Permission Card - Show when denied or unavailable */}
-        {(locationStatus === 'denied' || locationStatus === 'unavailable') && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="p-6 rounded-2xl bg-destructive/10 border border-destructive/20"
-          >
-            <div className="flex flex-col items-center text-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-destructive/20 flex items-center justify-center">
-                <MapPinOff className="w-8 h-8 text-destructive" />
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-foreground">Location Required</h2>
-                <p className="text-sm text-muted-foreground mt-1">
-                  We need your location to calculate accurate prayer times for your area.
-                </p>
-              </div>
-              <Button onClick={requestLocation} className="gap-2">
-                <MapPin className="w-4 h-4" />
-                Allow Location Access
-              </Button>
-            </div>
-          </motion.div>
-        )}
-
-        {/* Loading State */}
-        {locationStatus === 'requesting' && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="p-6 rounded-2xl bg-card border border-border"
-          >
-            <div className="flex flex-col items-center text-center gap-4">
-              <Loader2 className="w-12 h-12 text-primary animate-spin" />
-              <div>
-                <h2 className="text-lg font-bold text-foreground">Getting Your Location</h2>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Please allow location access when prompted...
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        {/* Next Prayer Card - Only show when location is granted */}
+        <p className="mt-1 flex items-center gap-1.5 px-1 text-sm text-white/90">
+          {locationStatus === 'requesting' ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : locationStatus === 'granted' ? (
+            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <MapPinOff className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span className="truncate">{locationName || 'No location yet'}</span>
+        </p>
+        <div className="mt-1 flex items-center justify-between px-1 text-sm text-white/90">
+          <span>{gregorian}</span>
+          <span>{formatHijri(hijri)}</span>
+        </div>
         {locationStatus === 'granted' && nextPrayer && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`p-6 rounded-3xl bg-primary text-primary-foreground shadow-elevated`}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-white/80 text-sm">Next Prayer</p>
-                <h2 className="text-3xl font-bold">{nextPrayer.prayer.name}</h2>
-                <p className="font-amiri text-xl">{nextPrayer.prayer.arabicName}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-3xl font-bold">{nextPrayer.prayer.time}</p>
-                <div className="flex items-center gap-1 text-white/80">
-                  <Clock className="w-4 h-4" />
-                  <span>{nextPrayer.remaining} remaining</span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+          <p className="mt-4 px-1 text-[1.05rem]">
+            <b className="font-semibold">{nextPrayer.prayer.name}</b>
+            {nextPrayer.tomorrow ? ' tomorrow' : ''} in{' '}
+            <b className="font-semibold tabular-nums">{nextPrayer.remaining}</b>
+          </p>
+        )}
+        {arc && locationStatus === 'granted' && <SkyArc model={arc} className="mt-3 block h-auto w-full" />}
+      </header>
+
+      <div className="space-y-4 p-4">
+        {(locationStatus === 'denied' || locationStatus === 'unavailable') && (
+          <section className="lift-card p-6 text-center">
+            <span className="tile tile-lapis mx-auto"><MapPinOff className="h-7 w-7" aria-hidden="true" /></span>
+            <h2 className="mt-4 text-lg font-semibold">Prayer times need your location</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Times are worked out on your phone from where you are. Your location is not sent anywhere.
+            </p>
+            <Button onClick={() => requestLocation(false)} className="mt-4 h-11 gap-2 rounded-full px-5">
+              <MapPin className="h-4 w-4" aria-hidden="true" /> Use my location
+            </Button>
+          </section>
         )}
 
-        {/* Adhan Settings - Always visible */}
+        {locationStatus === 'requesting' && (
+          <section className="lift-card flex items-center gap-4 p-5" aria-busy="true">
+            <Loader2 className="h-6 w-6 animate-spin text-lapis" aria-hidden="true" />
+            <div>
+              <h2 className="font-semibold">Finding your location</h2>
+              <p className="text-sm text-muted-foreground">Allow location access if your phone asks.</p>
+            </div>
+          </section>
+        )}
+
+        {/* Today's six times */}
+        {locationStatus === 'granted' && prayerTimes.length > 0 && (
+          <section className="lift-card p-2" aria-label="Today's prayer times">
+            <ul>
+              {prayerTimes.map((prayer) => {
+                const isNext = prayer.name === nextKey;
+                const past = !isNext && prayer.at.getTime() <= now.getTime();
+                const silent = disabledAdhanPrayers.includes(prayer.name);
+                return (
+                  <li
+                    key={prayer.name}
+                    aria-current={isNext ? 'time' : undefined}
+                    className={cn(
+                      'flex items-center gap-3 rounded-[1.25rem] px-3 py-2.5',
+                      isNext && 'bg-lapis-soft',
+                      past && 'opacity-50'
+                    )}
+                  >
+                    <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-2xl', isNext ? 'bg-primary text-primary-foreground' : 'bg-muted text-lapis')}>
+                      <prayer.icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={cn('text-[1rem]', isNext ? 'font-semibold' : 'font-medium')}>{prayer.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {isNext && nextPrayer ? `in ${nextPrayer.remaining}` : <span lang="ar" className="font-amiri text-sm">{prayer.arabicName}</span>}
+                      </p>
+                    </div>
+                    <p className={cn('tabular-nums', isNext ? 'text-xl font-semibold text-lapis' : 'text-lg font-medium')}>{prayer.time}</p>
+                    {prayer.name !== 'Sunrise' ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleAdhanForPrayer(prayer.name)}
+                        aria-pressed={!silent}
+                        aria-label={silent ? `Turn on the adhan for ${prayer.name}` : `Turn off the adhan for ${prayer.name}`}
+                        className={cn('grid h-11 w-11 place-items-center rounded-full', silent ? 'text-muted-foreground' : 'text-lapis')}
+                      >
+                        {silent ? <BellOff className="h-5 w-5" aria-hidden="true" /> : <Bell className="h-5 w-5" aria-hidden="true" />}
+                      </button>
+                    ) : (
+                      <span className="w-11" aria-hidden="true" />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         {locationStatus === 'granted' && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="p-4 rounded-xl bg-card border border-border space-y-4"
-          >
-            <h3 className="font-semibold text-foreground">Adhan & Prayer Settings</h3>
-            
+          <section className="lift-card flex items-center justify-between gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <span className="tile tile-saff h-11 w-11 rounded-2xl">
+                {notificationsEnabled ? <Bell className="h-5 w-5" aria-hidden="true" /> : <BellOff className="h-5 w-5" aria-hidden="true" />}
+              </span>
+              <div>
+                <p className="font-medium">Adhan notifications</p>
+                <p className="text-sm text-muted-foreground">Plays the adhan at each prayer with a bell on</p>
+              </div>
+            </div>
+            <Switch checked={!!notificationsEnabled} onCheckedChange={toggleNotifications} aria-label="Adhan notifications" />
+          </section>
+        )}
+
+        {locationStatus === 'granted' && (
+          <section className="lift-card space-y-4 p-4" aria-labelledby="calc-title">
+            <h2 id="calc-title" className="text-base font-semibold tracking-normal">How times are worked out</h2>
             {/* Calculation Method */}
             <div className="space-y-2">
               <Label className="text-sm text-muted-foreground">Calculation Method</Label>
@@ -713,11 +448,99 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
               </Select>
             </div>
             
+            {/* Asr time: standard or Hanafi */}
+            <div className="space-y-2">
+              <Label className="text-sm text-muted-foreground">Asr time</Label>
+              <div role="radiogroup" aria-label="Asr time" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+                {([
+                  ['standard', 'Standard', "Shafi'i, Maliki, Hanbali"],
+                  ['hanafi', 'Hanafi', 'Later Asr'],
+                ] as const).map(([value, label, hint]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={asrMadhab === value}
+                    onClick={() => update({ asrMadhab: value })}
+                    className={`rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      asrMadhab === value ? 'bg-card text-primary font-semibold shadow-sm' : 'text-muted-foreground'
+                    }`}
+                  >
+                    {label}
+                    <span className="block text-[11px] font-normal opacity-80">{hint}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Far north / south: how Fajr and Isha are found when the night is short */}
+            <div className="space-y-2">
+              <Label className="text-sm text-muted-foreground">Fajr and Isha in high latitudes</Label>
+              <Select
+                value={settings.highLatitudeRule ?? 'auto'}
+                onValueChange={(v) => update({ highLatitudeRule: v as UserSettings['highLatitudeRule'] })}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">Automatic (recommended)</SelectItem>
+                  <SelectItem value="middleOfTheNight">Middle of the night</SelectItem>
+                  <SelectItem value="seventhOfTheNight">One-seventh of the night</SelectItem>
+                  <SelectItem value="twilightAngle">Twilight angle</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Per-prayer minute adjustments to match the local mosque */}
+            <details className="group rounded-xl border border-border">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm font-medium">
+                Adjust minutes to match your mosque
+                <Plus className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-45" aria-hidden="true" />
+              </summary>
+              <div className="space-y-1 px-2 pb-2">
+                {prayerTimes.map((prayer) => {
+                  const value = adjustments[prayer.name] ?? 0;
+                  return (
+                    <div key={prayer.name} className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-1.5">
+                      <span className="text-sm text-foreground">{prayer.name}</span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9"
+                          aria-label={`${prayer.name} one minute earlier`}
+                          disabled={value <= -MAX_ADJUSTMENT}
+                          onClick={() => changeAdjustment(prayer.name, -1)}
+                        >
+                          <Minus className="h-4 w-4" />
+                        </Button>
+                        <span className="w-10 text-center text-sm font-semibold tabular-nums text-foreground" aria-live="polite">
+                          {value > 0 ? `+${value}` : value}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9"
+                          aria-label={`${prayer.name} one minute later`}
+                          disabled={value >= MAX_ADJUSTMENT}
+                          onClick={() => changeAdjustment(prayer.name, 1)}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+
             {/* Reciter Selection */}
             <div className="space-y-2">
-              <Label className="text-sm text-muted-foreground">Adhan Reciter</Label>
+              <Label className="text-sm text-muted-foreground">Adhan voice</Label>
+              <div className="flex gap-2">
               <Select value={adhanReciter} onValueChange={(v) => changeReciter(v as 'mishary' | 'makkah' | 'madinah')}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="flex-1">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -726,104 +549,19 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
                   <SelectItem value="madinah">Madinah</SelectItem>
                 </SelectContent>
               </Select>
+              <Button
+                variant="outline"
+                className="h-10 gap-2 rounded-full"
+                onClick={() => playAdhan('preview')}
+                aria-label={playingAdhan ? 'Stop the adhan' : 'Listen to this adhan'}
+              >
+                {playingAdhan ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                {playingAdhan ? 'Stop' : 'Listen'}
+              </Button>
+              </div>
             </div>
             
-            {/* Per-prayer Adhan toggle */}
-            <div className="space-y-2">
-              <Label className="text-sm text-muted-foreground">Enable Adhan for each prayer</Label>
-              <div className="grid grid-cols-2 gap-2">
-                {prayersWithAdhan.map((prayer) => (
-                  <div key={prayer.name} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-                        <prayer.icon className="w-4 h-4" />
-                      </div>
-                      <span className="text-sm text-foreground">{prayer.name}</span>
-                    </div>
-                    <Switch
-                      checked={!disabledAdhanPrayers.includes(prayer.name)}
-                      onCheckedChange={() => toggleAdhanForPrayer(prayer.name)}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        {/* Notifications Toggle - Only show when location is granted */}
-        {locationStatus === 'granted' && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="p-4 rounded-xl bg-card border border-border"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {notificationsEnabled ? (
-                  <Bell className="w-5 h-5 text-primary" />
-                ) : (
-                  <BellOff className="w-5 h-5 text-muted-foreground" />
-                )}
-                <div>
-                  <p className="font-medium text-foreground">Prayer Notifications</p>
-                  <p className="text-sm text-muted-foreground">Get reminded before each prayer</p>
-                </div>
-              </div>
-              <Switch checked={notificationsEnabled} onCheckedChange={toggleNotifications} />
-            </div>
-          </motion.div>
-        )}
-
-        {/* All Prayer Times - Only show when location is granted */}
-        {locationStatus === 'granted' && prayerTimes.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="space-y-2"
-          >
-            <h3 className="font-semibold text-foreground mb-3">Today's Prayer Times</h3>
-            {prayerTimes.map((prayer, index) => (
-              <motion.div
-                key={prayer.name}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.1 * index }}
-                className={`flex items-center justify-between p-4 rounded-xl bg-card border border-border ${
-                  nextPrayer?.prayer.name === prayer.name ? 'ring-2 ring-primary' : ''
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-                    <prayer.icon className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">{prayer.name}</p>
-                    <p className="font-amiri text-muted-foreground">{prayer.arabicName}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <p className="text-lg font-semibold text-foreground">{prayer.time}</p>
-                  {prayer.name !== 'Sunrise' && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={`h-9 w-9 ${disabledAdhanPrayers.includes(prayer.name) ? 'opacity-50' : ''}`}
-                      onClick={() => playAdhan(prayer.name)}
-                    >
-                      {playingAdhan === prayer.name ? (
-                        <VolumeX className="w-5 h-5 text-primary" />
-                      ) : (
-                        <Volume2 className={`w-5 h-5 ${disabledAdhanPrayers.includes(prayer.name) ? 'text-muted-foreground/50' : 'text-muted-foreground'}`} />
-                      )}
-                    </Button>
-                  )}
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
+          </section>
         )}
       </div>
     </div>

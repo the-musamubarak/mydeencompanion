@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, ChevronRight, BookOpen, ArrowLeft, Layers } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Search, ChevronRight } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
+import { QuranTabs } from '@/components/QuranTabs';
 import { juzList, JuzInfo } from '@/data/juzData';
 import { surahList } from '@/services/quranService';
 import { UserSettings } from '@/hooks/useLocalStorage';
@@ -14,7 +14,6 @@ interface JuzListPageProps {
 }
 
 export function JuzListPage({ settings }: JuzListPageProps) {
-  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredJuz = juzList.filter(
@@ -44,30 +43,21 @@ export function JuzListPage({ settings }: JuzListPageProps) {
   };
 
   return (
-    <div className="min-h-screen page-backdrop pb-28">
-      {/* Header */}
-      <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="p-4">
-          <div className="flex items-center gap-3 mb-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/quran')}>
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div className="flex items-center gap-2">
-              <Layers className="w-6 h-6 text-primary" />
-              <h1 className="text-2xl font-bold text-foreground">Browse by Juz</h1>
-            </div>
-          </div>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Search juz..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-12 bg-card border-border"
-            />
-          </div>
-        </div>
+    <div className="min-h-screen bg-background pb-32">
+      <PageHeader title="The Quran" />
+      <div className="space-y-4 px-4">
+        <label className="search-field">
+          <input
+            type="text"
+            placeholder="Search by Juz number"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-full w-full bg-transparent text-[0.95rem] outline-none placeholder:text-muted-foreground"
+            aria-label="Search juz"
+          />
+          <Search className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        </label>
+        <QuranTabs active="juz" />
       </div>
 
       {/* Juz List */}
@@ -87,8 +77,8 @@ export function JuzListPage({ settings }: JuzListPageProps) {
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-4">
-                    <div className="w-14 h-14 rounded-xl gradient-primary flex items-center justify-center flex-shrink-0">
-                      <span className="text-primary-foreground font-bold text-lg">{juz.number}</span>
+                    <div className="w-14 h-14 rounded-xl bg-accent text-primary flex items-center justify-center flex-shrink-0">
+                      <span className="font-semibold text-lg">{juz.number}</span>
                     </div>
                     <div>
                       <p className="font-semibold text-foreground">{juz.name}</p>

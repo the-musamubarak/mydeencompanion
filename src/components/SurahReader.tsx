@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Settings2, Minus, Plus, Loader2, AlertCircle, Download, Check, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { loadSurahExtras, TAJWEED_LEGEND, type SurahExtras } from '@/services/quranDataService';
-import { spansToParts, DEFAULT_TIMING, type ReciterTiming } from '@/components/reader/readerText';
+import { DEFAULT_TIMING, DEFAULT_HIGHLIGHT_LEAD_MS, HIGHLIGHT_LEAD_RANGE, type ReciterTiming } from '@/components/reader/readerText';
+import { MushafVerse } from '@/components/reader/MushafVerse';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -20,17 +21,25 @@ import { useOfflineAudio } from '@/hooks/useOfflineAudio';
 import { useGlobalAudio } from '@/hooks/useGlobalAudio';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
-import { ShareMenu } from '@/components/ShareMenu';
+import { recordVerseRead } from '@/services/activity';
+import { CollectionPicker } from '@/components/reader/CollectionPicker';
+import { openShare } from '@/components/ShareSheet';
 import { SurahHero } from '@/components/reader/SurahHero';
 import { DisplayChips, LayerKey } from '@/components/reader/DisplayChips';
-import { OrnamentBismillah } from '@/components/reader/OrnamentBismillah';
 import { VerseCard } from '@/components/reader/VerseCard';
+import { WordSheet, type StudyTarget } from '@/components/reader/WordSheet';
+import type { RootPlace } from '@/services/wordStudy';
 import { fetchSurahSegments, type VerseSegments } from '@/services/quranSegmentsService';
 
 interface SurahReaderProps {
   settings: UserSettings;
   onUpdateSettings: (settings: UserSettings) => void;
 }
+
+/** How long a verse must stay on screen to count as read. */
+const READ_DWELL_MS = 1200;
+/** Set once the reader has opened a word, so the tip about it goes away. */
+const WORD_TIP_KEY = 'word-tip-done';
 
 export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
   const { surahId } = useParams();
@@ -40,10 +49,14 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
   const [verses, setVerses] = useState<QuranVerse[]>([]);
   const [surahMeta, setSurahMeta] = useState<SurahMeta | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [selectedReciter, setSelectedReciter] = useState(reciters[0].id);
+  // The reciter is one shared, saved choice (also set in Settings), so it is the same on every surah and after a restart.
+  const selectedReciter = reciters.some((r) => r.id === settings.selectedReciter) ? settings.selectedReciter : reciters[0].id;
+  const setSelectedReciter = useCallback(
+    (id: string) => onUpdateSettingsRef.current({ ...settingsRef.current, selectedReciter: id }),
+    []
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [shareContent, setShareContent] = useState<{ text: string; title: string } | null>(null);
   const [wordSegments, setWordSegments] = useState<VerseSegments>({});
   
   // Global audio
@@ -126,54 +139,19 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
         const recentlyRead = currentSettings.recentlyReadSurahs || [];
         const updatedRecent = [surahNumber, ...recentlyRead.filter(id => id !== surahNumber)].slice(0, 20);
         
-        // Update reading sessions
-        const sessions = currentSettings.readingSessions || [];
-        const existingSessionIndex = sessions.findIndex(s => s.surahId === surahNumber);
-        const updatedSessions = [...sessions];
-        
-        if (existingSessionIndex >= 0) {
-          updatedSessions[existingSessionIndex] = {
-            ...updatedSessions[existingSessionIndex],
-            lastVerse: Math.max(updatedSessions[existingSessionIndex].lastVerse, 1),
-            date: today
-          };
-        } else {
-          updatedSessions.push({ surahId: surahNumber, lastVerse: 1, date: today });
-        }
-        
-        // Calculate streak
-        let newStreak = currentSettings.currentStreak || 0;
-        const lastReadDate = currentSettings.lastReadDate;
-        
-        if (!lastReadDate) {
-          // First time reading
-          newStreak = 1;
-        } else if (lastReadDate === today) {
-          // Already read today, streak stays the same
-          newStreak = currentSettings.currentStreak || 1;
-        } else {
-          // Check if yesterday
-          const yesterday = new Date();
-          yesterday.setDate(yesterday.getDate() - 1);
-          const yesterdayStr = getLocalDateKey(yesterday);
-          
-          if (lastReadDate === yesterdayStr) {
-            // Consecutive day, increment streak
-            newStreak = (currentSettings.currentStreak || 0) + 1;
-          } else {
-            // Streak broken, start fresh
-            newStreak = 1;
-          }
-        }
-        
+        // Resume where the reader stopped in this surah (opening a surah used to reset the place to verse 1).
+        // The streak and today's progress move only when a verse is actually read or heard (services/activity).
+        const session = (currentSettings.readingSessions || []).find((x) => x.surahId === surahNumber);
+        const resumeVerse =
+          currentSettings.lastSurah === surahNumber && currentSettings.lastVerse
+            ? currentSettings.lastVerse
+            : session?.lastVerse ?? 1;
+
         onUpdateSettingsRef.current({
           ...currentSettings,
           lastSurah: surahNumber,
-          lastVerse: 1,
+          lastVerse: Math.min(resumeVerse, mappedVerses.length || resumeVerse),
           recentlyReadSurahs: updatedRecent,
-          readingSessions: updatedSessions,
-          lastReadDate: today,
-          currentStreak: newStreak,
         });
       } catch (err) {
         console.error('Failed to load surah:', err);
@@ -214,52 +192,91 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
     }
   }, [currentAyah]);
 
-  // Track verse reading progress with IntersectionObserver
+  // Opened from a bookmark (/quran/18?ayah=46): bring that verse into view once the surah has loaded
+  const [searchParams] = useSearchParams();
+  const jumpTo = Number(searchParams.get('ayah')) || 0;
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (!jumpTo || jumped.current || verses.length === 0) return;
+    const el = verseRefs.current[jumpTo];
+    if (!el) return;
+    jumped.current = true;
+    // Verses off screen are drawn lazily (content-visibility) and translations can arrive after the Arabic,
+    // so the verses above keep changing height for a moment. Re-aim until the verse has held its place for
+    // three checks in a row (about 4 s at most), and stop at once if the reader scrolls themselves.
+    // No effect cleanup on purpose: a development double-run of this effect must not cancel it.
+    let tries = 0;
+    let steady = 0;
+    let stopped = false;
+    const stop = () => { stopped = true; };
+    const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    events.forEach((e) => window.addEventListener(e, stop, { once: true, passive: true }));
+    const finish = () => events.forEach((e) => window.removeEventListener(e, stop));
+    // The verse's top goes just under the sticky header and display chips (a long verse such as
+    // Ayat al-Kursi is taller than the screen, so centring it would hide its number).
+    const topInset = () => (document.querySelector('[data-reader-chrome]')?.getBoundingClientRect().bottom ?? 0) + 8;
+    const aim = () => {
+      if (stopped) return finish();
+      const off = el.getBoundingClientRect().top - topInset();
+      if (Math.abs(off) > 12) {
+        steady = 0;
+        window.scrollTo({ top: window.scrollY + off, behavior: 'instant' as ScrollBehavior });
+      } else steady += 1;
+      if (steady < 3 && ++tries < 28) window.setTimeout(aim, 150);
+      else finish();
+    };
+    requestAnimationFrame(aim);
+  }, [jumpTo, verses.length]);
+
+  // A verse counts as read once it has stayed at least 60% on screen for READ_DWELL_MS, so flicking through a
+  // surah does not count every verse. Each verse counts once a day (services/activity).
   const highestVerseRead = useRef(0);
-  
+  const lastVerseRead = useRef(0);
+
   useEffect(() => {
     if (verses.length === 0) return;
-    
+    const timers = new Map<number, number>();
+    const count = (verseId: number) => {
+      timers.delete(verseId);
+      highestVerseRead.current = Math.max(highestVerseRead.current, verseId);
+      lastVerseRead.current = verseId;
+      if (viewedVerseIds.current.has(verseId)) return;
+      viewedVerseIds.current.add(verseId);
+      const updated = recordVerseRead(settingsRef.current, surahNumber, verseId, new Date());
+      if (updated !== settingsRef.current) {
+        settingsRef.current = updated;
+        onUpdateSettingsRef.current(updated);
+      }
+    };
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            const verseId = parseInt(entry.target.getAttribute('data-verse-id') || '0');
-            if (verseId > highestVerseRead.current) {
-              highestVerseRead.current = verseId;
-            }
-            if (verseId > 0 && !viewedVerseIds.current.has(verseId)) {
-              viewedVerseIds.current.add(verseId);
-              const today = getLocalDateKey();
-              const currentSettings = settingsRef.current;
-              const currentProgress = currentSettings.dailyReadingProgress?.[today] ?? { verses: 0, pages: 0 };
-              const nextProgress = {
-                ...currentSettings.dailyReadingProgress,
-                [today]: {
-                  verses: currentProgress.verses + 1,
-                  pages: currentProgress.pages + (1 / 15),
-                },
-              };
-              const updatedSettings = {
-                ...currentSettings,
-                dailyReadingProgress: nextProgress,
-              };
-              settingsRef.current = updatedSettings;
-              onUpdateSettingsRef.current(updatedSettings);
-            }
+        for (const entry of entries) {
+          const verseId = parseInt(entry.target.getAttribute('data-verse-id') || '0');
+          if (!verseId) continue;
+          const visible = entry.isIntersecting && (entry.intersectionRatio >= 0.6 || entry.intersectionRect.height >= window.innerHeight * 0.5);
+          if (visible && !timers.has(verseId)) timers.set(verseId, window.setTimeout(() => count(verseId), READ_DWELL_MS));
+          if (!visible && timers.has(verseId)) {
+            window.clearTimeout(timers.get(verseId));
+            timers.delete(verseId);
           }
-        });
+        }
       },
-      { threshold: 0.5 }
+      { threshold: [0, 0.3, 0.6, 1] }
     );
+    Object.values(verseRefs.current).forEach((el) => el && observer.observe(el));
+    return () => {
+      observer.disconnect();
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [verses, surahNumber]);
 
-    // Observe all verse elements
-    Object.values(verseRefs.current).forEach(el => {
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [verses]);
+  // Hearing a verse in this surah also moves the reader's place to it
+  useEffect(() => {
+    if (audioState.currentSurah === surahNumber && audioState.currentAyah && audioState.isPlaying) {
+      lastVerseRead.current = audioState.currentAyah;
+      highestVerseRead.current = Math.max(highestVerseRead.current, audioState.currentAyah);
+    }
+  }, [audioState.currentSurah, audioState.currentAyah, audioState.isPlaying, surahNumber]);
 
   // Save reading progress on unmount or navigation
   useEffect(() => {
@@ -283,7 +300,7 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
         
         onUpdateSettingsRef.current({
           ...currentSettings,
-          lastVerse: highestVerseRead.current,
+          ...(currentSettings.lastSurah === surahNumber ? { lastVerse: lastVerseRead.current || highestVerseRead.current } : {}),
           readingSessions: updatedSessions,
         });
       }
@@ -313,13 +330,18 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
       url: getAudioUrl(surahNumber, v.id, selectedReciter)
     }));
     
-    await downloadSurah(surahNumber, selectedReciter, ayahUrls);
+    const ok = await downloadSurah(surahNumber, selectedReciter, ayahUrls);
     setIsDownloading(false);
-    
-    toast({
-      title: "Download Complete",
-      description: `${surahMeta.name} has been downloaded for offline listening.`
-    });
+
+    toast(
+      ok
+        ? { title: 'Download complete', description: `${surahMeta.name} is ready to play offline.` }
+        : {
+            title: 'Download incomplete',
+            description: `Some ayahs of ${surahMeta.name} could not be saved. Check your connection and tap download again.`,
+            variant: 'destructive',
+          }
+    );
   }, [surahMeta, verses, surahNumber, selectedReciter, isDownloading, downloadSurah]);
 
   // Delete downloaded surah
@@ -343,47 +365,120 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
       .catch(() => toast({ title: "Couldn't copy", description: "Copying isn't available on this device." }));
   }, [surahMeta, surahNumber]);
 
-  // Share verse - opens share menu
+  // Share a verse: image or text, from the app-wide share sheet
   const shareVerse = useCallback((verse: QuranVerse) => {
-    const text = `${verse.text}\n\n${verse.translation}\n\n— ${surahMeta?.name} ${surahNumber}:${verse.id}`;
-    setShareContent({
-      text,
-      title: `${surahMeta?.name} ${surahNumber}:${verse.id}`
+    const reference = `${surahMeta?.name ?? 'Surah'} ${surahNumber}:${verse.id}`;
+    openShare({
+      kind: 'Quran',
+      arabic: verse.text,
+      translation: verse.translation,
+      reference,
+      text: `${verse.text}\n\n${verse.translation}\n\n— ${reference}`,
     });
   }, [surahMeta, surahNumber]);
 
-  // Track reading progress for goals
-  const updateReadingProgress = useCallback((versesRead: number) => {
-    const today = getLocalDateKey();
-    const currentProgress = settings.dailyReadingProgress?.[today] ?? { verses: 0, pages: 0 };
-    const pagesRead = versesRead / 15; // Approximate 15 verses per page
-    
-    onUpdateSettings({
-      ...settings,
-      dailyReadingProgress: {
-        ...settings.dailyReadingProgress,
-        [today]: {
-          verses: currentProgress.verses + versesRead,
-          pages: currentProgress.pages + pagesRead
-        }
-      }
-    });
-  }, [settings, onUpdateSettings]);
 
   const bookmarkedIds = useMemo(
     () => new Set(settings.bookmarkedVerses.filter((b) => b.surahId === surahNumber).map((b) => b.verseNumber)),
     [settings.bookmarkedVerses, surahNumber]
   );
 
+  // Bookmarking saves at once, into the collection the verse was last in (if its bookmark was removed) or else
+  // the collection the reader used last; then a sheet offers to change it. Removing remembers the collection.
+  const [pickerVerse, setPickerVerse] = useState<number | null>(null);
   const toggleBookmark = useCallback(
     (verseNumber: number) => {
       const current = settingsRef.current;
-      const exists = current.bookmarkedVerses.some((b) => b.surahId === surahNumber && b.verseNumber === verseNumber);
+      const key = `${surahNumber}:${verseNumber}`;
+      const known = new Set((current.bookmarkCollections ?? []).map((c) => c.id));
+      const existing = current.bookmarkedVerses.find((b) => b.surahId === surahNumber && b.verseNumber === verseNumber);
+      const memory = { ...(current.removedBookmarkCollections ?? {}) };
+      if (existing) {
+        if (existing.collection && known.has(existing.collection)) memory[key] = existing.collection;
+        onUpdateSettingsRef.current({
+          ...current,
+          bookmarkedVerses: current.bookmarkedVerses.filter((b) => b !== existing),
+          removedBookmarkCollections: memory,
+        });
+        return;
+      }
+      const remembered = memory[key];
+      delete memory[key];
+      const target = [remembered, current.lastBookmarkCollection].find((c) => c && known.has(c));
       onUpdateSettingsRef.current({
         ...current,
-        bookmarkedVerses: exists
-          ? current.bookmarkedVerses.filter((b) => !(b.surahId === surahNumber && b.verseNumber === verseNumber))
-          : [...current.bookmarkedVerses, { surahId: surahNumber, verseNumber }],
+        bookmarkedVerses: [...current.bookmarkedVerses, { surahId: surahNumber, verseNumber, ...(target ? { collection: target } : {}) }],
+        removedBookmarkCollections: memory,
+      });
+      setPickerVerse(verseNumber);
+    },
+    [surahNumber]
+  );
+  const pickerCurrent =
+    pickerVerse == null
+      ? ''
+      : settings.bookmarkedVerses.find((b) => b.surahId === surahNumber && b.verseNumber === pickerVerse)?.collection ?? '';
+  const chooseCollection = (collectionId: string, extra?: { id: string; name: string }) => {
+    if (pickerVerse == null) return;
+    const current = settingsRef.current;
+    onUpdateSettingsRef.current({
+      ...current,
+      ...(extra ? { bookmarkCollections: [...(current.bookmarkCollections ?? []), extra] } : {}),
+      lastBookmarkCollection: collectionId || undefined,
+      bookmarkedVerses: current.bookmarkedVerses.map((b) =>
+        b.surahId === surahNumber && b.verseNumber === pickerVerse
+          ? { surahId: b.surahId, verseNumber: b.verseNumber, ...(collectionId ? { collection: collectionId } : {}) }
+          : b
+      ),
+    });
+  };
+  const createCollection = (name: string) => {
+    const id = `c${Date.now().toString(36)}`;
+    chooseCollection(id, { id, name });
+  };
+
+  // Word by word: tapping a word opens its meaning, grammar, pronunciation and sound
+  const [study, setStudy] = useState<StudyTarget | null>(null);
+  const [wordTip, setWordTip] = useState(() => !localStorage.getItem(WORD_TIP_KEY));
+  const openWord = useCallback((ayah: number, word: number) => {
+    setStudy({ ayah, word });
+    setWordTip(false);
+    try { localStorage.setItem(WORD_TIP_KEY, '1'); } catch { /* private mode */ }
+  }, []);
+  // Keep the word being studied in the part of the page the sheet leaves uncovered
+  useEffect(() => {
+    if (!study) return;
+    const frame = requestAnimationFrame(() => {
+      const el = verseRefs.current[study.ayah]?.querySelector('.word-studied') ?? verseRefs.current[study.ayah];
+      if (!el) return;
+      const chrome = document.querySelector('[data-reader-chrome]')?.getBoundingClientRect().bottom ?? 0;
+      const { top, bottom } = el.getBoundingClientRect();
+      const free = window.innerHeight * 0.3;
+      if (top < chrome + 8 || bottom > Math.max(free, chrome + 80)) window.scrollTo({ top: window.scrollY + top - chrome - 16, behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [study]);
+  const openPlace = (place: RootPlace) => {
+    if (place.surah === surahNumber) return openWord(place.ayah, place.word - 1);
+    setStudy(null);
+    navigate(`/quran/${place.surah}?ayah=${place.ayah}`);
+  };
+
+  // The heart on a verse favourites that ayah alone; the heart in the header favourites the surah.
+  const favoriteVerseIds = useMemo(
+    () => new Set((settings.favoriteVerses ?? []).filter((f) => f.surahId === surahNumber).map((f) => f.verseNumber)),
+    [settings.favoriteVerses, surahNumber]
+  );
+  const toggleFavoriteVerse = useCallback(
+    (verseNumber: number) => {
+      const current = settingsRef.current;
+      const list = current.favoriteVerses ?? [];
+      const exists = list.some((f) => f.surahId === surahNumber && f.verseNumber === verseNumber);
+      onUpdateSettingsRef.current({
+        ...current,
+        favoriteVerses: exists
+          ? list.filter((f) => !(f.surahId === surahNumber && f.verseNumber === verseNumber))
+          : [...list, { surahId: surahNumber, verseNumber }],
       });
     },
     [surahNumber]
@@ -439,15 +534,7 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
     };
   }, [surahNumber]);
   const surahExtras = extras?.surah === surahNumber ? extras.data : undefined;
-  const renderArabic = (v: { id: number; text: string }) => {
-    const spans = showTajweed ? surahExtras?.[v.id]?.tj : undefined;
-    if (!spans?.length) return v.text;
-    return spansToParts(v.text, spans).map((part, i) => (
-      <span key={i} className={part.cls}>
-        {part.text}
-      </span>
-    ));
-  };
+  const highlightLeadMs = settings.highlightLeadMs ?? DEFAULT_HIGHLIGHT_LEAD_MS;
   const readerStyle = {
     '--reader-size': readerSize,
     '--reader-leading': READER_LEADING_VALUE[readerLeading],
@@ -492,7 +579,7 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
   const hasAudio = audioState.currentSurah === surahNumber && audioState.currentAyah !== null;
 
   return (
-    <div className="min-h-screen bg-background pb-40">
+    <div className="min-h-screen bg-background pb-56">
       {/* Top bar */}
       <header className="glass-nav sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border/60 px-2">
         <Button
@@ -594,7 +681,7 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
                     Follow along word by word
                   </label>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Highlights the word being recited. Timing is estimated, so it can drift slightly on long stretches.
+                    Highlights the word being recited, with the transliteration moving in step. Uses exact word timings for most reciters; where none exist it falls back to an estimate.
                   </p>
                 </div>
                 <Switch
@@ -606,12 +693,52 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
 
               {followWords && (
                 <div className="rounded-2xl bg-muted/60 p-4">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="highlight-lead" className="text-sm font-medium text-foreground">
+                      Highlight timing
+                    </label>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {highlightLeadMs === 0
+                        ? 'In step with the audio clock'
+                        : `${Math.abs(highlightLeadMs)} ms ${highlightLeadMs > 0 ? 'earlier' : 'later'}`}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    If the highlight trails the voice, move it earlier. Bluetooth earphones delay the sound, usually by
+                    150 to 250 ms.
+                  </p>
+                  <Slider
+                    id="highlight-lead"
+                    className="mt-3"
+                    value={[highlightLeadMs]}
+                    min={HIGHLIGHT_LEAD_RANGE.min}
+                    max={HIGHLIGHT_LEAD_RANGE.max}
+                    step={HIGHLIGHT_LEAD_RANGE.step}
+                    onValueChange={([v]) => update({ highlightLeadMs: v })}
+                    aria-label="Highlight timing, milliseconds earlier than the audio clock"
+                  />
+                  <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+                    <span>Later</span>
+                    <button
+                      type="button"
+                      className="underline underline-offset-2"
+                      onClick={() => update({ highlightLeadMs: DEFAULT_HIGHLIGHT_LEAD_MS })}
+                    >
+                      Reset
+                    </button>
+                    <span>Earlier</span>
+                  </div>
+                </div>
+              )}
+
+              {followWords && (
+                <div className="rounded-2xl bg-muted/60 p-4">
                   <p className="text-sm font-medium text-foreground">
-                    Highlight timing for {reciters.find((r) => r.id === selectedReciter)?.name ?? 'this reciter'}
+                    Estimated highlight timing for {reciters.find((r) => r.id === selectedReciter)?.name ?? 'this reciter'}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Reciters pace and pause differently. If the highlight runs ahead of the voice, raise the start delay or
-                    elongation. Each reciter keeps its own setting.
+                    Only used where exact word timings are not available (for example Sudais). If the highlight runs ahead of
+                    the voice, raise the start delay or elongation. Each reciter keeps its own setting.
                   </p>
                   {(
                     [
@@ -729,10 +856,9 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
         )}
       </div>
 
-      {surahNumber !== 1 && surahNumber !== 9 && <OrnamentBismillah />}
 
       {/* What to show: sticky so it stays within reach while reading */}
-      <div className="sticky top-14 z-30 border-y border-border/60 bg-background/90 px-4 py-2 backdrop-blur">
+      <div data-reader-chrome className="sticky top-14 z-30 border-y border-border/60 bg-background/90 px-4 py-2 backdrop-blur">
         <DisplayChips
           arabic={showArabic}
           translit={showTranslit}
@@ -743,6 +869,9 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
           onToggleColors={() => update({ showTajweed: !showTajweed })}
         />
       </div>
+      {wordTip && (showArabic || readerMode === 'mushaf') && (
+        <p className="px-5 pt-3 text-[0.85rem] text-muted-foreground">Tap any Arabic word for its meaning and sound.</p>
+      )}
 
       {readerMode === 'mushaf' ? (
         <div className="p-4" style={readerStyle}>
@@ -755,27 +884,33 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
               {verses.map((verse) => {
                 const active = currentAyah === verse.id;
                 return (
-                  <span
+                  <MushafVerse
                     key={verse.id}
-                    data-verse-id={verse.id}
-                    ref={(el) => { verseRefs.current[verse.id] = el; }}
-                    onClick={() => (active && isPlaying ? togglePlay() : playAyah(verse.id))}
-                    className={cn(
-                      'cursor-pointer rounded-md px-0.5 transition-colors duration-300',
-                      active ? 'bg-primary/15 text-primary' : 'text-foreground hover:bg-muted/60'
-                    )}
-                  >
-                    {renderArabic(verse)}
-                    <span className="verse-ornament">{verse.id}</span>{' '}
-                  </span>
+                    verse={verse}
+                    isActive={active}
+                    isPlaying={active && isPlaying}
+                    colors={showTajweed}
+                    extras={surahExtras?.[verse.id]}
+                    follow={followWords}
+                    segments={wordSegments[verse.id]}
+                    duration={active ? audioState.duration : 0}
+                    timing={timing}
+                    playbackSpeed={audioState.playbackSpeed}
+                    highlightLeadMs={highlightLeadMs}
+                    onPlay={playAyah}
+                    onTogglePlay={togglePlay}
+                    registerRef={registerRef}
+                    onWord={openWord}
+                    studied={study?.ayah === verse.id ? study.word : undefined}
+                  />
                 );
               })}
             </p>
           </div>
-          <p className="mt-3 text-center text-xs text-muted-foreground">Tap any verse to play it</p>
+          <p className="mt-3 text-center text-xs text-muted-foreground">Tap an ayah number to play that ayah</p>
         </div>
       ) : (
-        <div className="grid gap-4 px-4 pt-4" style={readerStyle}>
+        <div className="grid gap-0 px-3 pt-2" style={readerStyle}>
           {verses.map((verse) => {
             const active = currentAyah === verse.id;
             return (
@@ -785,8 +920,8 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
                 isActive={active}
                 isPlaying={active && isPlaying}
                 isLoading={active && isAudioLoading}
-                currentTime={active ? audioState.currentTime : 0}
                 duration={active ? audioState.duration : 0}
+                highlightLeadMs={highlightLeadMs}
                 showArabic={showArabic}
                 showTranslit={showTranslit}
                 showTranslation={showTranslation}
@@ -799,25 +934,45 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
                 readerSize={readerSize}
                 readerLeading={READER_LEADING_VALUE[readerLeading]}
                 bookmarked={bookmarkedIds.has(verse.id)}
-                favoriteSurah={isFavoriteSurah}
-                onToggleFavoriteSurah={toggleFavoriteSurah}
+                favorite={favoriteVerseIds.has(verse.id)}
+                onToggleFavorite={toggleFavoriteVerse}
                 onPlay={playAyah}
                 onTogglePlay={togglePlay}
                 onCopy={copyVerse}
                 onShare={shareVerse}
                 onBookmark={toggleBookmark}
                 registerRef={registerRef}
+                onWord={openWord}
+                studied={study?.ayah === verse.id ? study.word : undefined}
               />
             );
           })}
         </div>
       )}
 
-      <ShareMenu
-        isOpen={!!shareContent}
-        onClose={() => setShareContent(null)}
-        content={shareContent || { text: '', title: '' }}
+      <CollectionPicker
+        open={pickerVerse != null}
+        onClose={() => setPickerVerse(null)}
+        verseLabel={`${surahMeta?.name ?? 'Surah'} · Ayah ${pickerVerse ?? ''}`}
+        collections={settings.bookmarkCollections ?? []}
+        current={pickerCurrent}
+        onChoose={(id) => chooseCollection(id)}
+        onCreate={createCollection}
       />
+
+      <WordSheet
+        surah={surahNumber}
+        surahName={surahMeta?.name ?? 'Surah'}
+        verses={verses}
+        extras={surahExtras}
+        target={study}
+        onChange={setStudy}
+        onBeforeSound={() => { if (audioState.isPlaying) togglePlay(); }}
+        onPlayAyah={playAyah}
+        onOpenPlace={openPlace}
+      />
+
+
     </div>
   );
 }

@@ -44,14 +44,15 @@ export function useAppearance(settings: UserSettings): boolean {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
-    root.setAttribute('data-theme', settings.colorTheme || 'emerald');
+    // One identity now; the attribute stays so the appearance-mode selectors keep their specificity.
+    root.setAttribute('data-theme', 'deen');
     if (mode === 'amoled' || mode === 'sepia') root.setAttribute('data-mode', mode);
     else root.removeAttribute('data-mode');
 
     const meta = document.querySelector('meta[name="theme-color"]');
     const bg = getComputedStyle(root).getPropertyValue('--background').trim();
     if (meta && bg) meta.setAttribute('content', `hsl(${bg})`);
-  }, [isDark, mode, settings.colorTheme]);
+  }, [isDark, mode]);
 
   return isDark;
 }

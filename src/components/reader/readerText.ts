@@ -41,22 +41,35 @@ export function toWords(parts: WordPart[]): Word[] {
   }
   if (current.length) words.push(current);
 
-  // A stand-alone waqf or other annotation mark is not a spoken word: fold it into the previous word.
+  // A stand-alone waqf or other annotation mark is not a spoken word: fold it into the previous word. A mark that
+  // opens the verse (the ۞ section sign) has no previous word, so it rides along with the first real word instead;
+  // otherwise it would become a phantom "word 0" and push every highlight in that verse one word early.
   const merged: Word[] = [];
+  let leading: Word | null = null;
   for (const w of words) {
     const bare = w.map((p) => p.text).join('').replace(ARABIC_MARKS, '');
-    if (bare === '' && merged.length) {
-      const prev = merged[merged.length - 1];
-      prev.push({ text: ' ' }, ...w);
-      prev.end = w.end ?? prev.end;
+    if (bare === '') {
+      if (merged.length) {
+        const prev = merged[merged.length - 1];
+        prev.push({ text: ' ' }, ...w);
+        prev.end = w.end ?? prev.end;
+      } else {
+        leading = leading ? (Object.assign([...leading, { text: ' ' }, ...w], { start: leading.start, end: w.end }) as Word) : w;
+      }
+      continue;
     }
-    else merged.push(w);
+    if (leading) {
+      const joined = Object.assign([...leading, { text: ' ' }, ...w], { start: leading.start, end: w.end }) as Word;
+      merged.push(joined);
+      leading = null;
+    } else merged.push(w);
   }
+  if (leading && !merged.length) merged.push(leading);
   return merged;
 }
 
 // Arabic diacritics, Quranic annotation marks and tatweel carry no extra recitation time of their own.
-const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DE\u06E9]/g;
 
 /** How the highlight is timed for one reciter. Reciters differ, so each keeps its own. */
 export interface ReciterTiming {
@@ -103,16 +116,32 @@ export function recitationFraction(
   playbackSpeed = 1
 ): number {
   if (!duration || duration <= 0) return 0;
-  const speed = Math.min(Math.max(playbackSpeed, 0.5), 2);
-
-  // Every timing value is a position in the recording, so the measured position
-  // and the lead/tail offsets must be compared at the same playback speed.
-  const lead = timing.lead / speed;
-  const tail = timing.tail / speed;
+  // `currentTime` is a position in the recording (media time), and so are lead and tail: they compare directly at
+  // any playback speed. (Dividing them by the speed, as an earlier version did, made the estimate drift at 0.5x/2x.)
+  void playbackSpeed;
+  const lead = timing.lead;
+  const tail = timing.tail;
   const elapsed = currentTime;
   const span = Math.max(duration - lead - tail, duration * 0.4);
 
   return Math.min(Math.max((elapsed - lead) / span, 0), 1);
+}
+
+/** Default look-ahead for the highlight, in milliseconds. See `highlightTime`. */
+export const DEFAULT_HIGHLIGHT_LEAD_MS = 60;
+/** Range offered in settings. Bluetooth earphones typically need +150 to +250 ms. */
+export const HIGHLIGHT_LEAD_RANGE = { min: -200, max: 400, step: 20 } as const;
+
+/**
+ * The recording position to highlight at: the audio clock plus a small look-ahead.
+ *
+ * The position is read once per screen frame and the page needs another frame or two to paint, so without a lead the
+ * highlight lands 30–60 ms after the sound; earphones over Bluetooth add 150–250 ms more. The lead is in real time,
+ * so it covers `leadMs × speed` of recording.
+ */
+export function highlightTime(currentTime: number, leadMs: number, playbackSpeed = 1): number {
+  const speed = Math.min(Math.max(playbackSpeed || 1, 0.5), 2);
+  return Math.max(0, currentTime + (leadMs / 1000) * speed);
 }
 
 /** Index of the word being recited, given each word's weight and the fraction elapsed. */
@@ -128,7 +157,14 @@ export function activeWordIndex(weights: number[], fraction: number): number {
   return weights.length - 1;
 }
 
-/** Find the exact word index from Quran.com millisecond word segments. */
+/**
+ * Word being recited at `currentTime`, from word-level timings ([firstWord, endWord, startMs, endMs], 0-based and
+ * end-exclusive, as produced by scripts/build-word-timings.mjs).
+ *
+ * The word stays lit through the short silences between words (the last segment that has started wins), so the
+ * highlight never drops out or falls back to a guess mid-verse. Before the first word it returns -1, and after the
+ * last word it keeps the last word lit until the ayah ends.
+ */
 export function activeSegmentWordIndex(
   segments: number[][] | undefined,
   currentTime: number,
@@ -137,23 +173,40 @@ export function activeSegmentWordIndex(
   if (!segments?.length || wordCount <= 0) return -1;
 
   const timeMs = Math.max(0, currentTime * 1000);
+  let hit: number[] | null = null;
   for (const segment of segments) {
     if (segment.length < 4) continue;
-    const startWord = Number(segment[0]);
-    const endWord = Number(segment[1]);
-    const startMs = Number(segment[2]);
-    const endMs = Number(segment[3]);
-    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) continue;
-    if (timeMs < startMs || timeMs > endMs) continue;
-
-    const from = Math.max(0, startWord);
-    const to = Math.min(wordCount - 1, endWord - 1);
-    if (to <= from) return Math.max(0, Math.min(wordCount - 1, from));
-
-    const fraction = endMs > startMs ? (timeMs - startMs) / (endMs - startMs) : 0;
-    return Math.max(0, Math.min(wordCount - 1, from + Math.floor(fraction * (to - from + 1))));
+    if (Number(segment[2]) <= timeMs) hit = segment;
+    else break; // segments are in time order
   }
-  return -1;
+  if (!hit) return -1;
+
+  const from = Math.max(0, Number(hit[0]));
+  const to = Math.min(wordCount - 1, Number(hit[1]) - 1);
+  const startMs = Number(hit[2]);
+  const endMs = Number(hit[3]);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return -1;
+  if (to <= from) return Math.max(0, Math.min(wordCount - 1, from));
+
+  // A segment that spans several words (rare): spread them evenly across it.
+  const fraction = endMs > startMs ? Math.min(Math.max((timeMs - startMs) / (endMs - startMs), 0), 0.9999) : 0;
+  return Math.max(0, Math.min(wordCount - 1, from + Math.floor(fraction * (to - from + 1))));
+}
+
+/**
+ * True when the timings can be trusted for this ayah: the number of words they describe equals the number of
+ * words we display, and they fit the audio. Anything else falls back to the proportional estimate.
+ */
+export function segmentsMatch(segments: number[][] | undefined, wordCount: number, audioDuration: number): boolean {
+  if (!segments?.length || wordCount <= 0) return false;
+  const lastWord = Math.max(...segments.map((s) => Number(s[1])));
+  if (lastWord !== wordCount) return false;
+  if (audioDuration > 0) {
+    const lastEndMs = Math.max(...segments.map((s) => Number(s[3])));
+    // The timings were measured on the same recording; allow encoder padding but reject a different take.
+    if (lastEndMs > audioDuration * 1000 + 600 || lastEndMs < audioDuration * 1000 * 0.45) return false;
+  }
+  return true;
 }
 
 /** Cut Arabic text into parts, colouring the tajweed spans. Offsets are in code points. */

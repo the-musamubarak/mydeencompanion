@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
+import { PageHeader } from '@/components/PageHeader';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ChevronLeft, ChevronRight, Calendar as CalendarIcon, Star } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { UserSettings } from '@/hooks/useLocalStorage';
 import { HIJRI_MONTHS, daysInHijriMonth, hijriToGregorian, toHijri } from '@/lib/hijri';
@@ -26,7 +26,6 @@ const ISLAMIC_EVENTS = [
 ];
 
 export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
-  const navigate = useNavigate();
   const adjust = settings.hijriAdjustment ?? 0;
   const [currentDate] = useState(() => new Date());
   const hijriDate = useMemo(() => toHijri(currentDate, adjust), [currentDate, adjust]);
@@ -76,31 +75,20 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
   }, [hijriDate, adjust]);
 
   return (
-    <div className="min-h-screen page-backdrop pb-28">
-      {/* Header */}
-      <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="flex items-center gap-4 p-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div>
-            <h1 className="text-xl font-bold text-foreground">Islamic Calendar</h1>
-            <p className="text-sm text-muted-foreground">Hijri Calendar</p>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-background pb-28">
+      <PageHeader title="Islamic Calendar" back />
 
       <div className="p-4 space-y-4">
         {/* Current Date Card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="p-6 rounded-2xl gradient-primary text-primary-foreground"
+          className="kit-gradient rounded-[1.25rem] p-6 shadow-[0_18px_34px_-16px_rgba(103,44,188,.7)]"
         >
-          <p className="text-primary-foreground/80 text-sm mb-1">Today's Date</p>
-          <h2 className="text-3xl font-bold font-amiri">{HIJRI_MONTHS[hijriDate.month - 1]?.arabic}</h2>
+          <p className="text-white/90 text-sm mb-1">Today's Date</p>
+          <h2 lang="ar" className="my-1 font-amiri text-3xl font-bold leading-[1.7]">{HIJRI_MONTHS[hijriDate.month - 1]?.arabic}</h2>
           <p className="text-xl">{hijriDate.day} {HIJRI_MONTHS[hijriDate.month - 1]?.name} {hijriDate.year} AH</p>
-          <p className="text-primary-foreground/80 mt-2">
+          <p className="text-white/90 mt-2">
             {currentDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
           </p>
         </motion.div>
@@ -114,16 +102,16 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
         >
           {/* Month Navigation */}
           <div className="flex items-center justify-between mb-4">
-            <Button variant="ghost" size="icon" onClick={prevMonth}>
+            <Button variant="ghost" size="icon" onClick={prevMonth} aria-label="Previous month">
               <ChevronLeft className="w-5 h-5" />
             </Button>
             <div className="text-center">
               <h3 className="font-bold text-foreground">{monthInfo?.name}</h3>
-              <p className="text-xl font-amiri text-primary">{monthInfo?.arabic}</p>
+              <p lang="ar" className="font-amiri text-xl leading-[1.8] text-primary">{monthInfo?.arabic}</p>
               <p className="text-sm text-muted-foreground">{viewMonth.year} AH</p>
               {gregorianRange && <p className="mt-0.5 text-xs text-muted-foreground">{gregorianRange}</p>}
             </div>
-            <Button variant="ghost" size="icon" onClick={nextMonth}>
+            <Button variant="ghost" size="icon" onClick={nextMonth} aria-label="Next month">
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
@@ -193,7 +181,7 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-medium text-foreground">{event.name}</p>
-                    <p className="text-sm font-amiri text-muted-foreground">{event.arabic}</p>
+                    <p lang="ar" className="font-amiri text-sm leading-[1.8] text-muted-foreground">{event.arabic}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-semibold text-primary">{event.day}</p>
@@ -220,7 +208,7 @@ export function IslamicCalendarPage({ settings }: IslamicCalendarPageProps) {
             <div key={i} className="p-3 rounded-lg bg-card border border-border flex items-center justify-between">
               <div>
                 <p className="font-medium text-foreground">{event.name}</p>
-                <p className="text-sm font-amiri text-muted-foreground">{event.arabic}</p>
+                <p lang="ar" className="font-amiri text-sm leading-[1.8] text-muted-foreground">{event.arabic}</p>
               </div>
               <div className="text-right">
                 <p className="text-sm text-primary">

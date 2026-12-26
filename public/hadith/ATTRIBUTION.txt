@@ -1,0 +1,5 @@
+Hadith text compiled by hadith-api (Fawaz Ahmed), https://github.com/fawazahmed0/hadith-api (compilation: Unlicense).
+Collections: Sahih al-Bukhari, Sahih Muslim, an-Nawawi's Forty Hadith, Forty Hadith Qudsi (Arabic and English).
+English translations remain the property of their translators and publishers. Confirm permission before commercial release.
+Sahih al-Bukhari numbers follow the standard numbering. Sahih Muslim is cited by book only: this dataset's Muslim numbers do not
+match the standard numbering.
