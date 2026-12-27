@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { defaultSettings, type UserSettings } from '@/hooks/useLocalStorage';
 import { formatRemaining, getDayTimes, getNextAndCurrent, getSalahTimes } from '@/services/prayerTimes';
@@ -182,9 +182,15 @@ describe('notification sounds and streak reminder', () => {
     const raw = 'android/app/src/main/res/raw/';
     for (const r of ['mishary', 'makkah', 'madinah'] as const) {
       expect(soundFor('prayer', r)).toEqual({ channelId: `adhan_${r}`, sound: `adhan_${r}.mp3` });
+      expect(soundFor('prayer', r, true)).toEqual({ channelId: `adhan_${r}_loud`, sound: `adhan_${r}.mp3` });
       expect(existsSync(raw + soundFor('prayer', r).sound)).toBe(true);
     }
     for (const c of ['azkar', 'quran', 'streak'] as const) expect(existsSync(raw + soundFor(c).sound)).toBe(true);
+  });
+
+  it('the notifications plugin carries our patch that keeps the adhan audible on silent (npm install applies it)', () => {
+    const plugin = 'node_modules/@capacitor/local-notifications/android/src/main/kotlin/com/capacitorjs/plugins/localnotifications/LocalNotificationManager.kt';
+    expect(readFileSync(plugin, 'utf8')).toContain('setCategory(Notification.CATEGORY_ALARM)');
   });
 
   it('reminds every day, naming the streak only on the day it is at risk', () => {
@@ -199,6 +205,18 @@ describe('notification sounds and streak reminder', () => {
     const items = streaks({ currentStreak: 6, lastReadDate: '2026-12-21' });
     expect(items.map((i) => i.key)[0]).toBe('streak-2026-12-22');
     expect(items[0].title).toContain('6-day');
+  });
+
+  it('on Android covers two weeks of adhans and streak reminders without the app being opened', () => {
+    const s = at(6.5244, 3.3792, { tasbeehReminderEnabled: true, tasbeehReminderInterval: 5 });
+    const picked = pickForDevice(buildSchedule(s, new Date(2026, 11, 21, 0, 1), 14), 130);
+    expect(picked.length).toBe(130);
+    expect(new Set(picked.map((i) => i.id)).size).toBe(130);
+    // Booking again later replaces the same notifications: a date keeps its ids
+    const later = new Map(buildSchedule(s, new Date(2026, 11, 23, 12, 0), 14).map((i) => [i.key, i.id]));
+    for (const i of picked) if (later.has(i.key)) expect(later.get(i.key)).toBe(i.id);
+    expect(picked.filter((i) => i.category === 'prayer').length).toBe(70);
+    expect(picked.filter((i) => i.category === 'streak').length).toBe(14);
   });
 
   it('can be turned off', () => {

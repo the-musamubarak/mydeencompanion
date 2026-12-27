@@ -40,6 +40,7 @@ export function useNotificationScheduler(settings: UserSettings) {
     settings.prayerNotifications, // set when notifications are allowed (first-run setup), so the schedule is made at once
     settings.adhanNotificationsEnabled,
     settings.adhanReciter, // the adhan heard is part of the notification
+    settings.adhanOnSilent,
     settings.disabledAdhanPrayers,
     settings.calculationMethod,
     settings.asrMadhab,

@@ -21,8 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Capacitor } from '@capacitor/core';
-import { Geolocation } from '@capacitor/geolocation';
-import { reverseGeocode } from '@/services/location';
+import { getDeviceCoords, reverseGeocode } from '@/services/location';
 import {
   CALCULATION_METHODS,
   MAX_ADJUSTMENT,
@@ -218,17 +217,12 @@ export function PrayerTimesPage({ settings, onUpdateSettings }: PrayerTimesPageP
 
     if (Capacitor.isNativePlatform()) {
       try {
-        // Some platforms report 'limited' (approximate location), which the plugin's types do not list
-        const allowed = (status: string) => status === 'granted' || status === 'limited';
-        let permission = await Geolocation.checkPermissions();
-        if (!allowed(permission.location)) permission = await Geolocation.requestPermissions();
-        if (!allowed(permission.location)) throw new Error('PERMISSION_DENIED');
-        const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-        await applyLocation(position.coords.latitude, position.coords.longitude);
+        const { lat, lng } = await getDeviceCoords();
+        await applyLocation(lat, lng);
       } catch (error) {
         console.error('Native location error:', error);
         keepSaved(
-          error instanceof Error && error.message === 'PERMISSION_DENIED'
+          error === 'denied'
             ? 'Location permission is off. Turn it on in the app settings.'
             : 'Check that location (GPS) is on and try again.'
         );

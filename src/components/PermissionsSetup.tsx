@@ -104,7 +104,7 @@ export function PermissionsSetup({ settings, onUpdateSettings, onDone }: Props) 
           <PermissionRow
             icon={ReminderIcon}
             title="Notifications"
-            why="The adhan at each prayer, and gentle reminders for morning and evening azkar and your daily Quran."
+            why="The adhan at each prayer, even when your phone is on silent, and gentle reminders for morning and evening azkar and your daily Quran."
             status={notify}
             done="Adhan and reminders are on"
             deniedText="Not allowed. You can turn notifications on later in the phone’s settings."

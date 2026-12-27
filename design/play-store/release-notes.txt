@@ -1,14 +1,10 @@
 <en-US>
-A brand new My Deen Companion:
-• Fresh design with a new home screen
-• Tap any Quran word for its meaning, root and sound
-• Quran words highlight in time with the reciter
-• Hear the full adhan at prayer times
-• Reminders for Quran, azkar and your daily streak
-• Share verses, hadith and duas as images
-• Bookmark collections and favourite ayahs
-• Monthly and yearly Quran wraps
-• Smoother start and back button
+New in this update:
+• The adhan can now be heard when your phone is on silent. You can turn this off in Settings, under Prayer & Reminders
+• A beautiful new Qibla screen that lights up and vibrates when you face the Kaaba
+• More accurate Qibla direction, set to true north
+• Streak, Quran and azkar reminders arrive on time
+• Reminders and adhan keep working for two weeks without opening the app
 
 Please remember us in your duas.
 </en-US>

@@ -945,3 +945,24 @@
 @media (prefers-reduced-motion: reduce) {
   .wrap-enter > *, .wrap-dot, .wrap-bar { animation: none; }
 }
+
+/* Qibla: a deep violet night; when the phone faces the Kaaba, warm light falls from the niche */
+.qibla {
+  position: relative; isolation: isolate; display: flex; flex-direction: column;
+  min-height: calc(100vh - env(safe-area-inset-top)); min-height: calc(100dvh - env(safe-area-inset-top)); /* the body already leaves room for the status bar */
+  color: #fff; background: linear-gradient(178deg, #3A1A86 0%, #28105F 45%, #1A0A42 100%); overflow: hidden;
+}
+.dark .qibla { background: linear-gradient(178deg, #1C1250 0%, #0E0D35 50%, #040C23 100%); }
+.qibla::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity 0.6s ease-out;
+  background: linear-gradient(178deg, #B4508A 0%, #7A3AA8 38%, #3A1A86 75%, #28105F 100%);
+}
+.qibla-facing::before { opacity: 1; }
+.qibla-dial { width: min(100%, 24rem, 54vh); height: auto; font-family: 'Poppins', system-ui, sans-serif; overflow: visible; }
+.qibla-light { opacity: 0; transition: opacity 0.45s ease-out; }
+.qibla-facing .qibla-light { opacity: 1; }
+.qibla-action {
+  min-height: 3rem; padding: 0 1.5rem; border-radius: 999px; background: #F9B091; color: #240F4F; font-weight: 600;
+}
+.qibla-action:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .qibla::before, .qibla-light { transition: none; } }

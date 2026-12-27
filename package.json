@@ -1,7 +1,7 @@
 {
   "name": "my-deen-companion",
   "private": true,
-  "version": "4.5.0",
+  "version": "4.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,8 @@
     "preview": "vite preview",
     "data:build": "node scripts/build-quran-data.mjs",
     "test": "vitest run",
+    "postinstall": "node scripts/patch-notifications.mjs",
+    "capacitor:sync:before": "node scripts/patch-notifications.mjs",
     "apk": "powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1",
     "apk:release": "powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1 -Release",
     "android": "npm run build && npx cap sync android && npx cap open android",

@@ -53,15 +53,17 @@ export async function getDeviceCoords(): Promise<{ lat: number; lng: number }> {
     // Some platforms report 'limited' (approximate location), which the plugin's types do not list
     const allowed = (status: string) => status === 'granted' || status === 'limited';
     let permission;
+    // Someone who chose "approximate" is not asked again: within 2 km is plenty for prayer times and the Qibla
+    const any = (p: { location: string; coarseLocation: string }) => allowed(p.location) || allowed(p.coarseLocation);
     try {
       permission = await Geolocation.checkPermissions();
-      if (!allowed(permission.location)) permission = await Geolocation.requestPermissions();
+      if (!any(permission)) permission = await Geolocation.requestPermissions();
     } catch {
       throw 'unavailable' as LocationError; // location services are switched off
     }
-    if (!allowed(permission.location)) throw 'denied' as LocationError;
+    if (!any(permission)) throw 'denied' as LocationError;
     try {
-      const p = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      const p = await Geolocation.getCurrentPosition({ enableHighAccuracy: allowed(permission.location), timeout: 15000, maximumAge: 0 });
       return { lat: p.coords.latitude, lng: p.coords.longitude };
     } catch {
       throw 'unavailable' as LocationError;

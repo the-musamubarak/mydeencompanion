@@ -1,6 +1,6 @@
 // Unified notification service: native local notifications (Capacitor) with a web fallback.
 // One schedule builder feeds both paths so adhan, azkar, Quran and tasbeeh reminders behave identically.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { getSalahTimes } from '@/services/prayerTimes';
 import { effectiveStreak, previousDay } from '@/services/activity';
@@ -55,25 +55,30 @@ export function getPrayerTimesForDay(settings: UserSettings, day: Date) {
 // and the list is rebuilt on every app open / settings change. Prayers come first: a week of adhans (35) always fits,
 // so the adhan keeps working for 7 days even if the app is not opened; reminders fill the remaining slots.
 const MAX_PENDING = 60;
-const MAX_PENDING_ANDROID = 100; // Android allows far more, so a full week of every daily reminder fits
 const DAYS_AHEAD = 7;
+// Android has room for two weeks without the app being opened: 70 adhans and 56 daily reminders. Not more: after a
+// restart the plugin books every one again in a single go, and Android stops an app that takes too long over it.
+const MAX_PENDING_ANDROID = 130;
+const DAYS_AHEAD_ANDROID = 14;
 const CATEGORY_BASE: Record<NotificationCategory, number> = { prayer: 1, azkar: 2, quran: 3, tasbeeh: 4, streak: 5 };
 
-export function buildSchedule(settings: UserSettings, from: Date = new Date()): ScheduledItem[] {
+export function buildSchedule(settings: UserSettings, from: Date = new Date(), daysAhead = DAYS_AHEAD): ScheduledItem[] {
   const items: ScheduledItem[] = [];
   const todayKey = localDateKey(from);
 
-  for (let offset = 0; offset < DAYS_AHEAD; offset++) {
+  for (let offset = 0; offset < daysAhead; offset++) {
     const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset);
     const dk = localDateKey(day);
-    const idBase = (n: number) => CATEGORY_BASE.prayer * 1_000_000 + offset * 1_000 + n;
+    // The same date always gets the same ids, so booking again replaces a notification instead of doubling it
+    const dayId = (Math.round(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86_400_000) % 1_000) * 1_000;
+    const idFor = (category: NotificationCategory, n: number) => CATEGORY_BASE[category] * 1_000_000 + dayId + n;
 
     if (settings.adhanNotificationsEnabled) {
       getPrayerTimesForDay(settings, day).forEach((p, i) => {
         if (settings.disabledAdhanPrayers?.includes(p.name)) return;
         items.push({
           key: `prayer-${dk}-${p.name}`,
-          id: idBase(i),
+          id: idFor('prayer', i),
           category: 'prayer',
           title: `${p.name} — ${PRAYER_ARABIC[p.name]}`,
           body: `حان وقت صلاة ${PRAYER_ARABIC[p.name]} • It's time for ${p.name} prayer`,
@@ -88,7 +93,7 @@ export function buildSchedule(settings: UserSettings, from: Date = new Date()): 
       if (morning)
         items.push({
           key: `azkar-${dk}-morning`,
-          id: CATEGORY_BASE.azkar * 1_000_000 + offset * 1_000 + 1,
+          id: idFor('azkar', 1),
           category: 'azkar',
           title: 'أذكار الصباح • Morning Azkar',
           body: 'Start your day with the remembrance of Allah',
@@ -97,7 +102,7 @@ export function buildSchedule(settings: UserSettings, from: Date = new Date()): 
       if (evening)
         items.push({
           key: `azkar-${dk}-evening`,
-          id: CATEGORY_BASE.azkar * 1_000_000 + offset * 1_000 + 2,
+          id: idFor('azkar', 2),
           category: 'azkar',
           title: 'أذكار المساء • Evening Azkar',
           body: 'End your day with the remembrance of Allah',
@@ -111,7 +116,7 @@ export function buildSchedule(settings: UserSettings, from: Date = new Date()): 
         const readToday = dk === todayKey && settings.lastReadDate === todayKey;
         items.push({
           key: `quran-${dk}`,
-          id: CATEGORY_BASE.quran * 1_000_000 + offset * 1_000 + 1,
+          id: idFor('quran', 1),
           category: 'quran',
           title: 'القرآن الكريم • Quran',
           body: readToday
@@ -130,7 +135,7 @@ export function buildSchedule(settings: UserSettings, from: Date = new Date()): 
         const streak = settings.lastReadDate === previousDay(dk) ? effectiveStreak(settings, from) : 0;
         items.push({
           key: `streak-${dk}`,
-          id: CATEGORY_BASE.streak * 1_000_000 + offset * 1_000 + 1,
+          id: idFor('streak', 1),
           category: 'streak',
           title: streak > 0 ? `Keep your ${streak}-day Quran streak` : 'Start a Quran streak today',
           body:
@@ -151,7 +156,7 @@ export function buildSchedule(settings: UserSettings, from: Date = new Date()): 
         const phrase = TASBEEH_PHRASES[(offset * 7 + n) % TASBEEH_PHRASES.length];
         items.push({
           key: `tasbeeh-${dk}-${min}`,
-          id: CATEGORY_BASE.tasbeeh * 1_000_000 + offset * 1_000 + n,
+          id: idFor('tasbeeh', n),
           category: 'tasbeeh',
           title: phrase.ar,
           body: phrase.en,
@@ -211,20 +216,35 @@ const REMINDER_SOUND = 'reminder_chime.mp3';
 
 // Android fixes a channel's sound when the channel is created, so each adhan voice has its own channel, and changing
 // a sound means a new id. Sound files live in android/app/src/main/res/raw.
-const adhanChannel = (reciter: AdhanReciter) => `adhan_${reciter}`;
+// The `_loud` ones play as an alarm, so they are heard on silent; see AdhanSoundPlugin.java.
+const adhanChannel = (reciter: AdhanReciter, onSilent: boolean) => `adhan_${reciter}${onSilent ? '_loud' : ''}`;
+const ALL_ADHAN_CHANNELS = (Object.keys(ADHAN_NAMES) as AdhanReciter[]).flatMap((r) => [adhanChannel(r, false), adhanChannel(r, true)]);
+
+interface AdhanSoundPlugin {
+  createAlarmChannel(o: { id: string; name: string; sound: string }): Promise<void>;
+  alarmVolume(): Promise<{ value: number }>;
+}
+const AdhanSound = registerPlugin<AdhanSoundPlugin>('AdhanSound');
+
+/** True when the phone's alarm volume is all the way down, so an adhan set to play on silent could not be heard. */
+export async function alarmVolumeIsZero(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== 'android') return false;
+  return AdhanSound.alarmVolume().then((v) => v.value === 0, () => false);
+}
 // Channels from before version 3.0, which had no sound of their own.
 const RETIRED_CHANNELS = ['prayer', 'azkar', 'quran'];
 
 /** The channel and sound a notification uses (`sound` covers Android 7, which has no channels). */
-export function soundFor(category: NotificationCategory, reciter: AdhanReciter = 'mishary'): { channelId: string; sound?: string } {
-  if (category === 'prayer') return { channelId: adhanChannel(reciter), sound: `adhan_${reciter}.mp3` };
+export function soundFor(category: NotificationCategory, reciter: AdhanReciter = 'mishary', onSilent = false): { channelId: string; sound?: string } {
+  if (category === 'prayer') return { channelId: adhanChannel(reciter, onSilent), sound: `adhan_${reciter}.mp3` };
   if (category === 'tasbeeh') return { channelId: 'tasbeeh' };
   return { channelId: `${category}_chime`, sound: REMINDER_SOUND };
 }
 
-let channelsReadyFor: AdhanReciter | null = null;
-async function ensureChannels(reciter: AdhanReciter = 'mishary') {
-  if (channelsReadyFor === reciter || Capacitor.getPlatform() !== 'android') return;
+let channelsReadyFor: string | null = null;
+async function ensureChannels(reciter: AdhanReciter = 'mishary', onSilent = false) {
+  const inUse = adhanChannel(reciter, onSilent);
+  if (channelsReadyFor === inUse || Capacitor.getPlatform() !== 'android') return;
   const channels: [NotificationCategory, string][] = [
     ['prayer', `Adhan (${ADHAN_NAMES[reciter]})`],
     ['azkar', 'Azkar reminders'],
@@ -233,7 +253,11 @@ async function ensureChannels(reciter: AdhanReciter = 'mishary') {
     ['tasbeeh', 'Tasbeeh reminders'],
   ];
   for (const [category, name] of channels) {
-    const { channelId, sound } = soundFor(category, reciter);
+    const { channelId, sound } = soundFor(category, reciter, onSilent);
+    if (category === 'prayer' && onSilent) {
+      await AdhanSound.createAlarmChannel({ id: channelId, name, sound: `adhan_${reciter}` });
+      continue;
+    }
     await LocalNotifications.createChannel({
       id: channelId,
       name,
@@ -244,36 +268,60 @@ async function ensureChannels(reciter: AdhanReciter = 'mishary') {
     });
   }
   // Leave only the channels in use in the phone's notification settings
-  const unused = (Object.keys(ADHAN_NAMES) as AdhanReciter[]).filter((r) => r !== reciter).map(adhanChannel);
+  const unused = ALL_ADHAN_CHANNELS.filter((id) => id !== inUse);
   for (const id of [...RETIRED_CHANNELS, ...unused]) await LocalNotifications.deleteChannel({ id }).catch(() => {});
-  channelsReadyFor = reciter;
+  channelsReadyFor = inUse;
 }
 
-export async function syncNativeSchedule(settings: UserSettings): Promise<void> {
-  if (!isNative()) return;
+// One sync at a time, each with the latest settings
+let syncing: Promise<void> = Promise.resolve();
+export function syncNativeSchedule(settings: UserSettings): Promise<void> {
+  if (!isNative()) return Promise.resolve();
+  syncing = syncing.catch(() => {}).then(() => bookSchedule(settings));
+  return syncing;
+}
+
+const cancelPending = async (keep: Set<number>) => {
+  const { notifications } = await LocalNotifications.getPending();
+  const old = notifications.filter((n) => !keep.has(n.id)).map((n) => ({ id: n.id }));
+  if (old.length) await LocalNotifications.cancel({ notifications: old });
+};
+
+// What was last booked since the app started, so coming back to the app does not book the same two weeks again
+let booked = '';
+
+async function bookSchedule(settings: UserSettings): Promise<void> {
   const perm = await LocalNotifications.checkPermissions();
-  const pending = await LocalNotifications.getPending();
-  if (pending.notifications.length) {
-    await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+  if (perm.display !== 'granted') {
+    booked = '';
+    return cancelPending(new Set());
   }
-  if (perm.display !== 'granted') return;
-  await ensureChannels(settings.adhanReciter);
-  const items = pickForDevice(buildSchedule(settings), Capacitor.getPlatform() === 'android' ? MAX_PENDING_ANDROID : MAX_PENDING);
-  if (!items.length) return;
-  // Background syncs never prompt. Without the exact-alarm permission Android may deliver an adhan minutes late,
-  // so prayers use exact alarms when allowed; reminders do not need to be exact.
+  await ensureChannels(settings.adhanReciter, settings.adhanOnSilent);
+  const android = Capacitor.getPlatform() === 'android';
+  const items = pickForDevice(
+    buildSchedule(settings, new Date(), android ? DAYS_AHEAD_ANDROID : DAYS_AHEAD),
+    android ? MAX_PENDING_ANDROID : MAX_PENDING
+  );
+  // Background syncs never prompt. Without the exact-alarm permission Android may deliver minutes late (longer on a
+  // phone left idle), so the adhan and the daily reminders use exact alarms when allowed; tasbeeh ones need not.
   const exact = await exactAlarmsAllowed();
-  await LocalNotifications.schedule({
-    notifications: items.map((i) => ({
-      id: i.id,
-      title: i.title,
-      body: i.body,
-      ...soundFor(i.category, settings.adhanReciter),
-      schedule: { at: i.at, allowWhileIdle: true },
-      isExactNotification: i.category === 'prayer' && exact,
-      extra: { category: i.category },
-    })),
-  });
+  const notifications = items.map((i) => ({
+    id: i.id,
+    title: i.title,
+    body: i.body,
+    largeBody: i.body, // the whole text when the notification is opened out
+    ...soundFor(i.category, settings.adhanReciter, settings.adhanOnSilent),
+    schedule: { at: i.at, allowWhileIdle: true },
+    isExactNotification: i.category !== 'tasbeeh' && exact,
+    extra: { category: i.category },
+  }));
+  const plan = JSON.stringify(notifications);
+  if (plan === booked) return;
+  // Book first (each one replaces its older self, soonest first), then remove what is no longer wanted, so closing the
+  // app halfway never leaves the coming prayers without their adhan.
+  if (notifications.length) await LocalNotifications.schedule({ notifications });
+  await cancelPending(new Set(items.map((i) => i.id)));
+  booked = plan;
 }
 
 /** Whether Android lets the app ring at the exact minute ("Alarms & reminders"). Always true elsewhere. */
@@ -316,7 +364,11 @@ export function showWebNotification(item: Pick<ScheduledItem, 'title' | 'body' |
 }
 
 /** A real notification with its real sound: the reminder chime, or the chosen adhan. */
-export async function sendTestNotification(kind: 'reminder' | 'adhan' = 'reminder', reciter: AdhanReciter = 'mishary'): Promise<boolean> {
+export async function sendTestNotification(
+  kind: 'reminder' | 'adhan' = 'reminder',
+  reciter: AdhanReciter = 'mishary',
+  onSilent = false
+): Promise<boolean> {
   const ok = await requestNotificationPermission();
   if (!ok) return false;
   const item =
@@ -324,14 +376,14 @@ export async function sendTestNotification(kind: 'reminder' | 'adhan' = 'reminde
       ? { title: 'Test adhan', body: 'This is how the adhan will sound. Swipe it away to stop.', category: 'prayer' as NotificationCategory }
       : { title: 'تجربة الإشعارات • Test notification', body: 'Notifications are working. بارك الله فيك', category: 'azkar' as NotificationCategory };
   if (isNative()) {
-    await ensureChannels(reciter);
+    await ensureChannels(reciter, onSilent);
     await LocalNotifications.schedule({
       notifications: [
         {
           id: 9_999_999,
           title: item.title,
           body: item.body,
-          ...soundFor(item.category, reciter),
+          ...soundFor(item.category, reciter, onSilent),
           schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true },
         },
       ],

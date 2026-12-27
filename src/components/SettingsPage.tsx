@@ -11,6 +11,7 @@ import {
 import {
   requestNotificationPermission, requestExactAlarms,
   sendTestNotification,
+  alarmVolumeIsZero,
   getNotificationPermission,
 } from '@/services/notifications';
 import { Button } from '@/components/ui/button';
@@ -598,17 +599,33 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
           <p className="text-xs text-muted-foreground">
             Configure individual prayer Adhan on the Prayer Times page
           </p>
+          {Capacitor.getPlatform() === 'android' && settings.adhanNotificationsEnabled && (
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4">
+              <div>
+                <p className="font-medium text-foreground">Play on silent</p>
+                <p className="text-sm text-muted-foreground">
+                  The adhan is heard at your alarm volume, even when the phone is on silent, vibrate or Do Not Disturb. Turn this off for a quiet phone in meetings.
+                </p>
+              </div>
+              <Switch
+                aria-label="Play the adhan when the phone is on silent"
+                checked={settings.adhanOnSilent}
+                onCheckedChange={(checked) => onUpdateSettings({ ...settings, adhanOnSilent: checked })}
+              />
+            </div>
+          )}
           {Capacitor.isNativePlatform() && (
             <Button
               size="sm"
               variant="outline"
               className="mt-3"
               onClick={async () => {
-                const ok = await sendTestNotification('adhan', settings.adhanReciter);
+                const ok = await sendTestNotification('adhan', settings.adhanReciter, settings.adhanOnSilent);
+                const muted = ok && settings.adhanOnSilent && (await alarmVolumeIsZero());
                 setPermission(await getNotificationPermission());
                 toast({
-                  title: ok ? 'Test adhan sent' : 'Permission needed',
-                  description: ok ? 'It should sound in a moment. Swipe the notification away to stop it.' : 'Allow notifications to hear the adhan.',
+                  title: muted ? 'Your alarm volume is at zero' : ok ? 'Test adhan sent' : 'Permission needed',
+                  description: muted ? 'The adhan plays at the alarm volume. Turn it up in your phone’s sound settings.' : ok ? 'It should sound in a moment. Swipe the notification away to stop it.' : 'Allow notifications to hear the adhan.',
                 });
               }}
             >

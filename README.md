@@ -34,7 +34,8 @@ Free, with no ads and no account.
 
 **Prayer**
 - Prayer times for your location, with 12 calculation methods
-- Adhan in three voices, a Qibla compass and a Hijri calendar
+- Adhan in three voices, heard even when the phone is on silent (you can turn that off), and a Hijri calendar
+- A Qibla compass set to true north that vibrates when you face the Kaaba
 
 **Remembrance**
 - Hadith by topic, An-Nawawi's Forty and the Forty Hadith Qudsi

@@ -101,6 +101,7 @@ export interface UserSettings {
   tasbeehReminderInterval: number; // in minutes
   // Notification settings
   adhanNotificationsEnabled: boolean; // Master switch for Adhan notifications
+  adhanOnSilent: boolean; // Play the adhan as an alarm, so it is heard when the phone is on silent (Android)
   azkarReminderEnabled: boolean; // Morning/Evening Azkar reminders
   morningAzkarTime: string; // HH:mm format
   eveningAzkarTime: string; // HH:mm format
@@ -187,6 +188,7 @@ export const defaultSettings: UserSettings = {
   tasbeehReminderEnabled: false,
   tasbeehReminderInterval: 30,
   adhanNotificationsEnabled: true,
+  adhanOnSilent: true,
   azkarReminderEnabled: true,
   morningAzkarTime: '06:00',
   eveningAzkarTime: '18:00',
