@@ -9,6 +9,8 @@
 The Quran, your prayers and daily remembrance in one calm Android app.<br>
 Free, with no ads and no account.
 
+<a href="https://play.google.com/store/apps/details?id=com.deencompanion.app"><img src="https://img.shields.io/badge/Google_Play-Get_the_app-0B6B4F?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get My Deen Companion on Google Play" height="40"></a>
+
 <img src="design/play-store/feature-graphic-1024x500.png" alt="My Deen Companion" width="100%">
 
 </div>
