@@ -2,25 +2,31 @@
 
 My Deen Companion brings the Quran, your prayers and daily remembrance together in one calm, beautiful app. It is free, with no ads and no account.
 
+IN YOUR LANGUAGE: ENGLISH, HAUSA, YORUBA, FULANI AND FRENCH
+• Read the meaning of the Quran in any of the five, with the translators' notes
+• Read hadith with their grade, source and full explanation: 2,328 in English, 1,753 in Hausa, 1,790 in French, 406 in Yoruba and 182 in Fulani
+• All of it is free and works without internet
+• From QuranEnc.com and HadeethEnc.com, with the source shown beside the text
+
 READ AND LISTEN TO THE QURAN
 • Follow each word as it is recited, highlighted in time with the reciter
 • Well-known reciters, including Mishary Alafasy, Al-Husary, Al-Minshawi and Abdul Basit
 • Arabic text with tajweed colours and transliteration
-• Translations in English, Hausa, Yoruba, Fulani and French, with the translators' notes
+• Tap any Arabic word for its meaning, root, grammar, tajweed and sound
 • Browse by surah or juz, and pick up where you stopped
 • Download recitations to listen offline
 • Save bookmarks in collections and favourite the ayahs that move you
 
 PRAYER TIMES AND ADHAN
 • Prayer times for your location, with a countdown to the next prayer
-• Adhan at each prayer, with three voices to choose from
+• Adhan at each prayer, with three voices to choose from, heard even when your phone is on silent (you can turn that off)
 • 12 calculation methods, standard or Hanafi Asr, and minute adjustments to match your mosque
-• Qibla compass and Hijri calendar
+• Qibla compass that vibrates when you face the Kaaba
+• Hijri calendar
 
 HADITH, DUAS AND AZKAR
-• Over 2,300 hadith with their grade and explanation, from HadeethEnc.com (fewer in some languages)
-• Hadith from Sahih al-Bukhari and Sahih Muslim, arranged by topic
-• An-Nawawi's Forty Hadith and the Forty Hadith Qudsi
+• Hadith from Sahih al-Bukhari and Sahih Muslim, arranged by topic, in English
+• An-Nawawi's Forty Hadith and the Forty Hadith Qudsi, in English
 • Duas from Hisn al-Muslim (Fortress of the Muslim) for everyday moments
 • Morning and evening azkar with a counter that keeps your place
 • A digital tasbeeh for your dhikr
@@ -38,7 +44,7 @@ MADE FOR COMFORT
 • Adjustable Arabic text size
 • Your name, bookmarks and reading history are stored on your phone
 
-You need an internet connection to stream recitations. The Quran text, translations, hadith and duas are included in the app. The Qibla compass needs a phone with a compass sensor.
+You need an internet connection to stream recitations and hear single words. The Quran text, translations, hadith and duas are included in the app. The Qibla compass needs a phone with a compass sensor.
 
 A SADAQAH JARIYAH
 This app was made for the sake of Allah, as a sadaqah jariyah, by Musa Mubarak Abdulaziz. If it benefits you, please remember the developer in your duas and share it with someone you love.

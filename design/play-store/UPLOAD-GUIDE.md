@@ -32,5 +32,7 @@ Vertical suits YouTube Shorts, Instagram Reels, TikTok and WhatsApp Status as we
 
 ## Store text you may want
 
-- **Short description (80 chars max):** Quran with word-by-word highlighting, prayer times, Qibla, hadith & duas.
+- **App name (30 chars max):** My Deen Companion: Quran
+- **Short description (80 chars max):** Quran & hadith in Hausa, Yoruba, Fulani, French & English, plus prayer times.
+- **Full description:** `full-description.txt`
 - Mention it is free, ad-free and a sadaqah jariyah by Musa Mubarak Abdulaziz.
