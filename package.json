@@ -2,6 +2,7 @@
   "name": "my-deen-companion",
   "private": true,
   "version": "4.8.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -142,6 +142,12 @@ Some permissions are still being confirmed. [DATA_SOURCES.md](DATA_SOURCES.md) l
 
 The transliteration and tajweed notes are study aids and may contain mistakes. Please learn recitation with a qualified teacher.
 
+## Licence
+
+The app's code is under the [MIT licence](LICENSE): you may use, change and share it if you keep the copyright notice.
+
+The Quran data, translations, hadith, duas, audio, and the app's name and icon are not covered. The grammar data is under the GNU GPL version 3. [THIRD_PARTY.md](THIRD_PARTY.md) lists the terms for each.
+
 ## A sadaqah jariyah
 
 Developed and maintained by **Musa Mubarak Abdulaziz** for the sake of Allah, as a sadaqah jariyah. If it benefits you, please remember the developer in your duas.
