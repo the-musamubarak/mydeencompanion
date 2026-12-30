@@ -7,6 +7,8 @@ import type { ReciterTiming, WordPart } from './readerText';
 import { toWords } from './readerText';
 import { useWordFollow } from './useWordFollow';
 import { useWordTap } from './useWordTap';
+import { TranslationText } from './TranslationText';
+import type { ContentLang, VerseTranslation } from '@/services/translations';
 
 interface VerseCardProps {
   verse: QuranVerse;
@@ -22,6 +24,9 @@ interface VerseCardProps {
   showArabic: boolean;
   showTranslit: boolean;
   showTranslation: boolean;
+  /** The chosen translation of this ayah, once loaded. */
+  translation?: VerseTranslation;
+  translationLang: ContentLang;
   /** Colour-coded text: tajweed on the Arabic and on the transliteration. */
   colors: boolean;
   /** Offline tajweed spans and transliteration for this ayah. */
@@ -251,12 +256,8 @@ function VerseCardImpl(p: VerseCardProps) {
         </div>
       )}
 
-      {p.showTranslation && (
-        <div className="px-4 pb-4">
-          <p className="text-[0.95rem] leading-relaxed text-foreground" lang="en">
-            {verse.translation}
-          </p>
-        </div>
+      {p.showTranslation && p.translation && (
+        <TranslationText verseId={verse.id} text={p.translation.text} notes={p.translation.notes} lang={p.translationLang} />
       )}
 
       {p.isActive && (

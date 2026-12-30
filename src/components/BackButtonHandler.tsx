@@ -22,8 +22,8 @@ export function BackButtonHandler() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const handle = App.addListener('backButton', ({ canGoBack }) => {
-      // Radix sheets/dialogs/menus (and the wrap story) close on Escape
-      const overlay = document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]');
+      // Radix sheets/dialogs/menus/pick lists (and the wrap story) close on Escape
+      const overlay = document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]');
       if (overlay) {
         (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
         return;

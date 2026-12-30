@@ -1,10 +1,10 @@
 <en-US>
 New in this update:
-• The adhan can now be heard when your phone is on silent. You can turn this off in Settings, under Prayer & Reminders
-• A beautiful new Qibla screen that lights up and vibrates when you face the Kaaba
-• More accurate Qibla direction, set to true north
-• Streak, Quran and azkar reminders arrive on time
-• Reminders and adhan keep working for two weeks without opening the app
+• Read the Quran's meaning in clear modern English, Hausa, Yoruba, Fulani or French. Choose your language at the top of any surah
+• Translators' notes under the ayahs that have them
+• Explained hadith: over 2,300 in English, each with its grade, source and meaning. Also in Hausa, French, Yoruba and Fulani
+• Hadith now has its own tab at the bottom of the app
+• Everything new works without internet
 
 Please remember us in your duas.
 </en-US>

@@ -3,7 +3,7 @@ import type { IconProps, IconWeight } from '@phosphor-icons/react';
 import {
   AirplaneTilt, Alarm, BellRinging, MapPinArea, BookOpen, BookOpenText, BookmarkSimple, CalendarDots, Clock, CloudRain, Compass,
   DownloadSimple, Fingerprint, Fire, ForkKnife, GearSix, HandHeart, HandsPraying, Heart, Heartbeat, House, Info,
-  Mosque, Palette, Repeat, ShieldCheck, Sparkle, SpeakerHigh, Sun, SunHorizon, Target, TextAa, UserCircle, UsersThree,
+  Mosque, Palette, Repeat, Scroll, ShieldCheck, Sparkle, SpeakerHigh, SunHorizon, Target, TextAa, UserCircle, UsersThree,
 } from '@phosphor-icons/react';
 
 /**
@@ -22,7 +22,7 @@ function make(Icon: ComponentType<IconProps>, name: string): AppIcon {
   return Wrapped;
 }
 
-export const TodayIcon = make(Sun, 'Today');
+export const HadithNavIcon = make(Scroll, 'Hadith');
 export const DuasIcon = make(HandsPraying, 'Duas');
 export const YouIcon = make(UserCircle, 'You');
 export const ReadIcon = make(BookOpenText, 'Read');

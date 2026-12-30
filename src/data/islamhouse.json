@@ -1,0 +1,31 @@
+{
+  "translations": {
+    "english_saheeh": {
+      "title": "English Translation - Noor International Center",
+      "version": "1.1.2"
+    },
+    "hausa_gummi": {
+      "title": "Hausa Translation - Abu Bakr Jumi",
+      "version": "1.2.3"
+    },
+    "yoruba_mikail": {
+      "title": "Yoruba Translation - Abu Rahimah Mikael",
+      "version": "1.0.11"
+    },
+    "fulani_rwwad": {
+      "title": "Fulani Translation - Rowwad Translation Center",
+      "version": "1.0.3"
+    },
+    "french_rashid": {
+      "title": "French Translation - Rachid Maach",
+      "version": "1.0.6"
+    }
+  },
+  "hadith": {
+    "en": 2328,
+    "ha": 1753,
+    "yo": 406,
+    "ff": 182,
+    "fr": 1790
+  }
+}

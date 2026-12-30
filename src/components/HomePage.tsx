@@ -121,7 +121,7 @@ export function HomePage({ settings }: HomePageProps) {
         </div>
 
         <div className="mx-1 mt-6">
-          <DailyWidget type="verse" variant="open" />
+          <DailyWidget type="verse" variant="open" translationId={settings.translationId} />
         </div>
 
         <div className="mt-6">

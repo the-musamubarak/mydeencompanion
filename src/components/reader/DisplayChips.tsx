@@ -7,6 +7,8 @@ interface DisplayChipsProps {
   arabic: boolean;
   translit: boolean;
   translation: boolean;
+  /** Language of the chosen translation, shown on its chip. */
+  translationLabel: string;
   colors: boolean;
   /** Mushaf layout shows Arabic only, so the text-layer chips are hidden. */
   colorsOnly?: boolean;
@@ -17,7 +19,7 @@ interface DisplayChipsProps {
 const LAYERS: { key: LayerKey; label: string }[] = [
   { key: 'arabic', label: 'Arabic' },
   { key: 'translit', label: 'Transliteration' },
-  { key: 'translation', label: 'English' },
+  { key: 'translation', label: 'Translation' },
 ];
 
 const chip =
@@ -29,6 +31,7 @@ export function DisplayChips({
   arabic,
   translit,
   translation,
+  translationLabel,
   colors,
   colorsOnly,
   onToggleLayer,
@@ -47,7 +50,7 @@ export function DisplayChips({
               onClick={() => onToggleLayer(key)}
               className={cn(chip, 'px-3', state[key] ? chipOn : chipOff)}
             >
-              {label}
+              {key === 'translation' ? translationLabel : label}
             </button>
           ))}
         </div>

@@ -1,3 +1,4 @@
+import { TRANSLATIONS } from '@/services/translations';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, ExternalLink, FileText, Globe, Mail, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
@@ -73,7 +74,7 @@ export function AboutPage() {
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             <span>
               <span id="sources-heading" className="block text-[1.05rem] font-semibold text-foreground">Sources and credits</span>
-              <span className="block text-[0.82rem] text-muted-foreground">Quran text, translation, audio, hadith, duas, fonts</span>
+              <span className="block text-[0.82rem] text-muted-foreground">Quran text, translations, audio, hadith, duas, fonts</span>
             </span>
             <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
@@ -96,7 +97,7 @@ export function AboutPage() {
               </dd>
             </div>
             <div className="py-3">
-              <dt className="font-medium text-foreground">Hadith</dt>
+              <dt className="font-medium text-foreground">Hadith by topic</dt>
               <dd className="mt-0.5 leading-relaxed text-muted-foreground">
                 Sahih al-Bukhari, Sahih Muslim, an-Nawawi’s Forty Hadith and the Forty Hadith Qudsi, compiled by hadith-api (Fawaz Ahmed).
                 Bukhari hadith carry their standard numbers; Muslim hadith are cited by book. English translations belong to their
@@ -142,9 +143,23 @@ export function AboutPage() {
               </dd>
             </div>
             <div className="py-3">
-              <dt className="font-medium text-foreground">English translation</dt>
+              <dt className="font-medium text-foreground">Translations of the Quran</dt>
               <dd className="mt-0.5 leading-relaxed text-muted-foreground">
-                The Meaning of the Glorious Koran by Marmaduke Pickthall (1930), in the public domain.
+                From the Encyclopedia of the Noble Quran, unchanged:
+                <ul className="my-1 list-disc pl-5">
+                  {TRANSLATIONS.filter((t) => t.version).map((t) => <li key={t.id}>{t.language}: {t.translator}, version {t.version}</li>)}
+                </ul>
+                <a href="https://quranenc.com" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">QuranEnc.com</a>
+                <span className="mt-1.5 block">
+                  Also The Meaning of the Glorious Koran by Marmaduke Pickthall (1930), in the public domain.
+                </span>
+              </dd>
+            </div>
+            <div className="py-3">
+              <dt className="font-medium text-foreground">Explained hadith</dt>
+              <dd className="mt-0.5 leading-relaxed text-muted-foreground">
+                Hadith, translations, explanations and grades from the Encyclopedia of Translated Prophetic Hadiths, unchanged.{' '}
+                <a href="https://hadeethenc.com" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">HadeethEnc.com</a>
               </dd>
             </div>
             <div className="py-3">

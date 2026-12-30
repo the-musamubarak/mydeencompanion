@@ -5,7 +5,8 @@ My Deen Companion brings the Quran, your prayers and daily remembrance together 
 READ AND LISTEN TO THE QURAN
 • Follow each word as it is recited, highlighted in time with the reciter
 • Well-known reciters, including Mishary Alafasy, Al-Husary, Al-Minshawi and Abdul Basit
-• Arabic text with tajweed colours, transliteration and English translation
+• Arabic text with tajweed colours and transliteration
+• Translations in English, Hausa, Yoruba, Fulani and French, with the translators' notes
 • Browse by surah or juz, and pick up where you stopped
 • Download recitations to listen offline
 • Save bookmarks in collections and favourite the ayahs that move you
@@ -17,6 +18,7 @@ PRAYER TIMES AND ADHAN
 • Qibla compass and Hijri calendar
 
 HADITH, DUAS AND AZKAR
+• Over 2,300 hadith with their grade and explanation, from HadeethEnc.com (fewer in some languages)
 • Hadith from Sahih al-Bukhari and Sahih Muslim, arranged by topic
 • An-Nawawi's Forty Hadith and the Forty Hadith Qudsi
 • Duas from Hisn al-Muslim (Fortress of the Muslim) for everyday moments
@@ -36,7 +38,7 @@ MADE FOR COMFORT
 • Adjustable Arabic text size
 • Your name, bookmarks and reading history are stored on your phone
 
-You need an internet connection to stream recitations. The Quran text, translation, hadith and duas are included in the app. The Qibla compass needs a phone with a compass sensor.
+You need an internet connection to stream recitations. The Quran text, translations, hadith and duas are included in the app. The Qibla compass needs a phone with a compass sensor.
 
 A SADAQAH JARIYAH
 This app was made for the sake of Allah, as a sadaqah jariyah, by Musa Mubarak Abdulaziz. If it benefits you, please remember the developer in your duas and share it with someone you love.

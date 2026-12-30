@@ -35,6 +35,8 @@ const pages = {
   SettingsPage: () => import("@/components/SettingsPage"),
   HadithTopicPage: () => import("@/components/HadithTopicPage"),
   HadithPage: () => import("@/components/HadithPage"),
+  ExplainedHadithPage: () => import("@/components/ExplainedHadithPage"),
+  ExplainedHadithDetail: () => import("@/components/ExplainedHadithDetail"),
   WrapStory: () => import("@/components/wrap/WrapStory"),
   WrapsPage: () => import("@/components/wrap/WrapsPage"),
   BookmarksPage: () => import("@/components/BookmarksPage"),
@@ -59,6 +61,8 @@ const TasbeehPage = lazy(() => pages.TasbeehPage().then(m => ({ default: m.Tasbe
 const SettingsPage = lazy(() => pages.SettingsPage().then(m => ({ default: m.SettingsPage })));
 const HadithTopicPage = lazy(() => pages.HadithTopicPage().then(m => ({ default: m.HadithTopicPage })));
 const HadithPage = lazy(() => pages.HadithPage().then(m => ({ default: m.HadithPage })));
+const ExplainedHadithPage = lazy(() => pages.ExplainedHadithPage().then(m => ({ default: m.ExplainedHadithPage })));
+const ExplainedHadithDetail = lazy(() => pages.ExplainedHadithDetail().then(m => ({ default: m.ExplainedHadithDetail })));
 const WrapStory = lazy(() => pages.WrapStory().then(m => ({ default: m.WrapStory })));
 const WrapsPage = lazy(() => pages.WrapsPage().then(m => ({ default: m.WrapsPage })));
 const BookmarksPage = lazy(() => pages.BookmarksPage().then(m => ({ default: m.BookmarksPage })));
@@ -165,6 +169,18 @@ function AppContent() {
             <Route
               path="/azkar"
               element={<AzkarPage settings={settings} onUpdateSettings={setSettings} />}
+            />
+            <Route
+              path="/hadith/explained"
+              element={<ExplainedHadithPage settings={settings} onUpdateSettings={setSettings} />}
+            />
+            <Route
+              path="/hadith/explained/topic/:topicId"
+              element={<ExplainedHadithPage settings={settings} onUpdateSettings={setSettings} />}
+            />
+            <Route
+              path="/hadith/explained/:hadithId"
+              element={<ExplainedHadithDetail settings={settings} onUpdateSettings={setSettings} />}
             />
             <Route
               path="/hadith/:topicId"

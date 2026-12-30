@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { UserSettings, ThemeMode, READER_SIZE_BY_FONT } from '@/hooks/useLocalStorage';
 import { resolveThemeMode } from '@/hooks/useAppearance';
 import { getAudioUrl, reciters, surahList } from '@/services/quranService';
+import { TranslationPicker } from '@/components/TranslationPicker';
 import { useOfflineAudio } from '@/hooks/useOfflineAudio';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -31,7 +32,7 @@ import { PageHeader } from '@/components/PageHeader';
 type SheetId = 'general' | 'reading' | 'audio' | 'prayer';
 const SHEETS: { id: SheetId; label: string; hint: string; icon: AppIcon }[] = [
   { id: 'general', label: 'General Settings', hint: 'Name, appearance, Hijri date', icon: AppearanceIcon },
-  { id: 'reading', label: 'Reading Settings', hint: 'Text size and transliteration', icon: TextSizeIcon },
+  { id: 'reading', label: 'Reading Settings', hint: 'Text size and translation', icon: TextSizeIcon },
   { id: 'audio', label: 'Audio Settings', hint: 'Reciter, repeat and downloads', icon: AudioIcon },
   { id: 'prayer', label: 'Prayer & Reminders', hint: 'Adhan, azkar and reading reminders', icon: ReminderIcon },
 ];
@@ -373,6 +374,11 @@ export function SettingsPage({ settings, onUpdateSettings }: SettingsPageProps) 
             ))}
           </div>
         </motion.div>
+        <div className="p-4 card-premium">
+          <p className="font-medium text-foreground">Translation</p>
+          <p className="mb-3 text-sm text-muted-foreground">Shown under each ayah. All of them work without internet</p>
+          <TranslationPicker value={settings.translationId} onChange={(id) => onUpdateSettings({ ...settings, translationId: id, showTranslation: true })} />
+        </div>
         {/* Transliteration Toggle */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -821,7 +827,7 @@ function NameField({ name, onSave }: { name: string; onSave: (name: string) => v
       className="card-premium p-4"
     >
       <label htmlFor="settings-name" className="font-semibold text-foreground">Your name</label>
-      <p className="mt-0.5 text-sm text-muted-foreground">Used to greet you on Today and in your monthly and yearly wraps.</p>
+      <p className="mt-0.5 text-sm text-muted-foreground">Used to greet you on Home and in your monthly and yearly wraps.</p>
       <div className="mt-3 flex gap-2">
         <input
           id="settings-name"

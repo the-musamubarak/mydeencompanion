@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import type { ContentLang } from '@/services/translations';
 
 export function useLocalStorage<T>(
   key: string,
@@ -117,6 +118,10 @@ export interface UserSettings {
   readerLeading?: ReaderLeading;
   readerMode?: ReaderMode;
   showTranslation?: boolean;
+  /** Chosen translation (services/translations); without one, the default is shown. */
+  translationId?: string;
+  /** Language of the explained hadith; without one, it follows the translation. */
+  hadithLanguage?: ContentLang;
   showTajweed?: boolean;
   hijriAdjustment?: number; // -2..+2 days, to follow local moon sighting (default 0)
   showArabic?: boolean; // show the Arabic text layer (default on)

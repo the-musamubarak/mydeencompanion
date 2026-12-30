@@ -169,6 +169,9 @@
 @layer components {
 }
 
+/* Hausa, Fulani and Yoruba: Poppins lacks some of their letters, so use the phone's own font for the whole text */
+.font-african { font-family: system-ui, Roboto, 'Noto Sans', 'Segoe UI', sans-serif; }
+
 /* Display type: Poppins semibold for page and surah titles */
 @layer base {
   h1, h2 {

@@ -8,11 +8,15 @@ import { toast } from '@/hooks/use-toast';
 import { hadithCategories } from '@/data/hadithData';
 import { loadSurahExtras } from '@/services/quranDataService';
 import { getSurahMeta } from '@/services/quranService';
+import { getTranslation, langClass, loadTranslation, translationCredit, withoutMarks } from '@/services/translations';
+import { cn } from '@/lib/utils';
 
 interface DailyVerseProps {
   type: 'verse' | 'hadith';
   /** 'open': no card, a quiet section under a hairline, as on Today. */
   variant?: 'card' | 'open';
+  /** The reader's chosen translation, for verses. */
+  translationId?: string;
 }
 
 interface DailyItem {
@@ -20,6 +24,10 @@ interface DailyItem {
   transliteration: string;
   translation: string;
   reference: string;
+  /** Where the translation comes from */
+  source?: string;
+  /** Pickthall's text (public domain) for the Android widget, which has no room for a source line */
+  widgetText?: string;
 }
 
 // Well-known verses to rotate through. Text, translation and transliteration are read from the app's own data,
@@ -31,19 +39,24 @@ const VERSE_KEYS = [
 ];
 const MAX_TRANSLATION_CHARS = 220; // keep the card compact
 
-async function loadVerseItems(): Promise<DailyItem[]> {
+async function loadVerseItems(translationId?: string): Promise<DailyItem[]> {
+  const chosen = getTranslation(translationId);
   const surahs = [...new Set(VERSE_KEYS.map((k) => Number(k.split(':')[0])))];
   const loaded = new Map(await Promise.all(surahs.map(async (n) => [n, await loadSurahExtras(n)] as const)));
+  const meanings = new Map(await Promise.all(surahs.map(async (n) => [n, await loadTranslation(chosen.id, n)] as const)));
   return VERSE_KEYS.flatMap((key) => {
     const [surah, ayah] = key.split(':').map(Number);
     const verse = loaded.get(surah)?.[ayah];
+    // Measured on one fixed translation, so the verse of the day is the same in every language
     if (!verse || verse.en.length > MAX_TRANSLATION_CHARS) return [];
     return [
       {
         arabic: verse.a,
         transliteration: verse.tr.filter((_, i) => i % 2 === 0).join(''),
-        translation: verse.en,
+        translation: withoutMarks(meanings.get(surah)?.[ayah - 1]?.text ?? verse.en),
         reference: `${getSurahMeta(surah)?.name ?? 'Surah ' + surah} ${key}`,
+        source: translationCredit(chosen),
+        widgetText: verse.en,
       },
     ];
   });
@@ -65,7 +78,7 @@ function getTodaySeed() {
   return year * 10000 + month * 100 + day;
 }
 
-export function DailyWidget({ type, variant = 'card' }: DailyVerseProps) {
+export function DailyWidget({ type, variant = 'card', translationId }: DailyVerseProps) {
   const [index, setIndex] = useState(0);
   const [todayIndex, setTodayIndex] = useState(0);
 
@@ -73,13 +86,13 @@ export function DailyWidget({ type, variant = 'card' }: DailyVerseProps) {
   useEffect(() => {
     if (type !== 'verse') return;
     let cancelled = false;
-    loadVerseItems()
+    loadVerseItems(translationId)
       .then((v) => !cancelled && setVerseItems(v))
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [type]);
+  }, [type, translationId]);
 
   // Get content based on type
   const items = useMemo<DailyItem[]>(() => {
@@ -103,26 +116,27 @@ export function DailyWidget({ type, variant = 'card' }: DailyVerseProps) {
   }, [items.length, type]);
 
   const currentItem = items[index];
+  const lang = type === 'verse' ? getTranslation(translationId).lang : undefined;
 
   // Keep the Android "Ayah of the day" widget in sync with today's verse
   useEffect(() => {
     if (type !== 'verse') return;
     const today = items[todayIndex];
-    if (today) updateWidgets({ ayahArabic: today.arabic, ayahTranslation: today.translation, ayahRef: today.reference });
+    if (today) updateWidgets({ ayahArabic: today.arabic, ayahTranslation: today.widgetText ?? today.translation, ayahRef: today.reference });
   }, [type, items, todayIndex]);
 
   const nextItem = () => setIndex((i) => (i + 1) % items.length);
   const prevItem = () => setIndex((i) => (i - 1 + items.length) % items.length);
 
   const copyToClipboard = () => {
-    const text = `${currentItem.arabic}\n\n${currentItem.transliteration}\n\n${currentItem.translation}\n\n— ${currentItem.reference}`;
+    const text = `${currentItem.arabic}\n\n${currentItem.transliteration}\n\n${currentItem.translation}\n\n— ${currentItem.reference}${currentItem.source ? `\n${currentItem.source}` : ''}`;
     navigator.clipboard.writeText(text);
     toast({ title: 'Copied', description: `${type === 'verse' ? 'Verse' : 'Hadith'} copied to clipboard` });
   };
 
   const share = () => {
-    const text = `${currentItem.arabic}\n\n${currentItem.transliteration}\n\n${currentItem.translation}\n\n— ${currentItem.reference}`;
-    openShare({ kind: type === 'verse' ? 'Quran' : 'Hadith', arabic: currentItem.arabic, translation: currentItem.translation, reference: currentItem.reference, text });
+    const text = `${currentItem.arabic}\n\n${currentItem.transliteration}\n\n${currentItem.translation}\n\n— ${currentItem.reference}${currentItem.source ? `\n${currentItem.source}` : ''}`;
+    openShare({ kind: type === 'verse' ? 'Quran' : 'Hadith', arabic: currentItem.arabic, translation: currentItem.translation, reference: currentItem.reference, note: currentItem.source, text });
   };
 
   if (!currentItem) {
@@ -148,8 +162,9 @@ export function DailyWidget({ type, variant = 'card' }: DailyVerseProps) {
         <p lang="ar" dir="rtl" className="mt-1 text-right font-quran text-[1.6rem] leading-[1.95] text-foreground">
           {currentItem.arabic}
         </p>
-        <p className="mt-2 text-[0.95rem] leading-relaxed text-muted-foreground">{currentItem.translation}</p>
+        <p lang={lang} className={cn('mt-2 text-[0.95rem] leading-relaxed text-muted-foreground', lang && langClass(lang))}>{currentItem.translation}</p>
         <p className="mt-2 text-sm font-medium text-lapis">{currentItem.reference}</p>
+        {currentItem.source && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{currentItem.source}</p>}
       </section>
     );
   }

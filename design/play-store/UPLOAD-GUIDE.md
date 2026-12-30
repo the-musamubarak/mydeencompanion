@@ -1,4 +1,4 @@
-# Play Store listing assets — My Deen Companion 2.0
+# Play Store listing assets — My Deen Companion 4.8
 
 Everything here was captured from the real app, with the demo user **Musa Mubarak**.
 
@@ -8,20 +8,22 @@ Everything here was captured from the real app, with the demo user **Musa Mubara
 |---|---|---|
 | App icon (512×512) | `../store/play-store-icon-512.png` | Full square; Google rounds the corners |
 | Feature graphic (1024×500) | `feature-graphic-1024x500.png` | Required |
-| Phone screenshots (2–8) | `01-…png` to `12-…png` | 1080×1920. Pick your best 8; suggested order is the numbering |
+| Phone screenshots (2–8) | everything in `phone-screenshots/` | 1080×1920. Upload all 8, in the order of their numbers |
+| Foldable screenshots | `foldable-screenshots/` | Only if the Console asks for them |
 | Promo video | `my-deen-companion-walkthrough.mp4` | Play only accepts a **YouTube link**: upload this to YouTube (Public or Unlisted), turn ads off, paste the URL |
 
-Suggested 8 for the listing, in order: 01 highlighter, 02 Today, 03 share images, 04 prayer times,
-05 azkar, 06 hadith, 07 yearly wrap, 08 Qibla. Swap in 09 dark mode or 10 duas if you prefer.
+To swap one out, use a picture from `extra-screenshots/`: sharing, azkar, duas, the yearly wrap or dark mode.
 
 ## Raw screenshots (`raw/`)
 
-All 33 screens without captions, 1080×2160 (exactly the 2:1 limit, so they can be uploaded as they are too):
+Screens without captions, 1080×2160. The ones used in the store pictures are from 4.8; the rest are older and may show the old bottom bar:
 splash, welcome, Today (light/dark), Quran list, reader, **word highlighter (4 shots)**, share sheet, prayer times,
 Qibla, hadith, azkar, duas, tasbeeh, calendar, You, bookmarks, favourites, wraps and every wrap slide, settings, about.
 Useful for the website, social posts and tablet listings.
 
 ## The video
+
+Made for an older version, so it still shows the old bottom bar.
 
 90 seconds, vertical 1080×1920 (9:16), H.264 + AAC, with the real recitation (Mishary Rashid Alafasy, Al-Kahf 18:10)
 playing while the words highlight. Flow: splash → welcome and name → Today → reading with the highlighter →

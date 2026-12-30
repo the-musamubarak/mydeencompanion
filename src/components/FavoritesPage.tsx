@@ -8,6 +8,10 @@ import { surahList } from '@/services/quranService';
 import { allHadiths } from '@/data/hadithData';
 import { getAllLibraryHadith } from '@/services/contentLibrary';
 import { UserSettings } from '@/hooks/useLocalStorage';
+import { hadithLangOf } from '@/components/hadith/ExplainedList';
+import { HADITH_SOURCE, fromFavouriteId, loadHadithLibrary, toFavouriteId, type HadithTitle } from '@/services/hadeethenc';
+import { langClass, type ContentLang } from '@/services/translations';
+import { cn } from '@/lib/utils';
 
 interface FavoritesPageProps {
   settings: UserSettings;
@@ -31,6 +35,23 @@ export function FavoritesPage({ settings, onUpdateSettings }: FavoritesPageProps
       .catch(() => setLibrary([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [favoriteHadiths.length > 0]);
+
+  // Explained hadith: titles in the reader's language, or in English when not translated yet
+  const [explained, setExplained] = useState<(HadithTitle & { lang: ContentLang })[]>([]);
+  const lang = hadithLangOf(settings);
+  useEffect(() => {
+    const ids = (settings.favoriteHadiths ?? []).map(fromFavouriteId).filter((id): id is number => id !== null);
+    if (!ids.length) { setExplained([]); return; }
+    let live = true;
+    Promise.all([loadHadithLibrary(lang), loadHadithLibrary('en')])
+      .then(([own, english]) => live && setExplained(ids.flatMap((id) => {
+        const mine = own.byId.get(id);
+        const h = mine ?? english.byId.get(id);
+        return h ? [{ ...h, lang: mine ? lang : ('en' as const) }] : [];
+      })))
+      .catch(() => live && setExplained([]));
+    return () => { live = false; };
+  }, [settings.favoriteHadiths, lang]);
 
   const hadith = useMemo<HadithCardData[]>(() => {
     const legacy: HadithCardData[] = allHadiths.map((h) => ({ id: h.id, ar: h.arabic, en: h.translation, transliteration: h.transliteration, who: h.narrator, ref: h.source }));
@@ -109,7 +130,18 @@ export function FavoritesPage({ settings, onUpdateSettings }: FavoritesPageProps
         {tab === 'hadith' && (
           <div className="space-y-3">
             {hadith.map((h) => <HadithCard key={h.id} hadith={h} favourite onToggleFavourite={removeHadith} />)}
-            {hadith.length === 0 && <EmptyState text="No favourite hadith yet. Tap the heart on any hadith to keep it here." to="/hadith" cta="Browse hadith" />}
+            {explained.map((h) => (
+              <div key={h.id} className="card-premium flex items-center">
+                <Link to={`/hadith/explained/${h.id}`} lang={h.lang} className={cn('min-w-0 flex-1 p-4 text-[0.98rem] leading-relaxed text-foreground focus-visible:bg-accent/40 focus-visible:outline-none', langClass(h.lang))}>
+                  <span className="line-clamp-4">{h.title}</span>
+                  <span className="mt-1 block font-sans text-xs text-muted-foreground" lang="en">{HADITH_SOURCE}</span>
+                </Link>
+                <button type="button" onClick={() => removeHadith(toFavouriteId(h.id))} aria-label="Remove hadith from favourites" className="flex h-14 w-14 shrink-0 items-center justify-center text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  <Heart className="h-6 w-6" fill="currentColor" strokeWidth={1.6} />
+                </button>
+              </div>
+            ))}
+            {hadith.length === 0 && favoriteHadiths.length === 0 && <EmptyState text="No favourite hadith yet. Tap the heart on any hadith to keep it here." to="/hadith" cta="Browse hadith" />}
           </div>
         )}
       </div>

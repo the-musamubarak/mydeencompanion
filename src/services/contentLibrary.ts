@@ -1,23 +1,9 @@
+import { getJson } from '@/services/bundledJson';
+
 /**
  * Loaders for the bundled Hadith library (public/hadith, built by scripts/build-hadith.mjs) and the Hisn al-Muslim
  * duas (public/duas/hisn.json, built by scripts/build-hisn.mjs). Everything ships inside the app and works offline.
  */
-const base = () => `${import.meta.env.BASE_URL ?? '/'}`.replace(/\/{2,}/g, '/');
-const cache = new Map<string, Promise<unknown>>();
-
-function getJson<T>(path: string): Promise<T> {
-  let hit = cache.get(path) as Promise<T> | undefined;
-  if (!hit) {
-    hit = fetch(`${base()}${path}`).then((r) => {
-      if (!r.ok) throw new Error(`${path}: ${r.status}`);
-      return r.json() as Promise<T>;
-    });
-    hit.catch(() => cache.delete(path)); // let a later visit retry
-    cache.set(path, hit);
-  }
-  return hit;
-}
-
 // ---------------------------------------------------------------------------------------------- hadith
 export type HadithCollection = 'bukhari' | 'muslim' | 'nawawi' | 'qudsi';
 

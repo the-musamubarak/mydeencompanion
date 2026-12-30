@@ -33,6 +33,9 @@ const W = 1080;
 const PAD = 96;
 const MIN_H = 1350;
 const MAX_H = 1920;
+/** Longer text than this makes no readable image. It is refused, never shortened: the sources must not be altered. */
+const LIMIT_H = 6000;
+export class TooLongForImage extends Error {}
 
 interface Palette { bg: (ctx: CanvasRenderingContext2D, h: number) => void; text: string; soft: string; accent: string; rule: string; footer: string }
 
@@ -71,7 +74,7 @@ const PALETTES: Record<ShareTheme, Palette> = {
 function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, MAX_H * 2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, LIMIT_H);
 }
 
 function stars(ctx: CanvasRenderingContext2D, h: number, color: string) {
@@ -142,13 +145,17 @@ async function fontsReady() {
   ]).catch(() => undefined);
 }
 
-interface Layout { h: number; ar: string[]; en: string[]; arPx: number; enPx: number; arLh: number; enLh: number; clipped: boolean }
+interface Layout { h: number; ar: string[]; en: string[]; arPx: number; enPx: number; arLh: number; enLh: number; note: string[]; noteH: number }
 
 function layout(ctx: CanvasRenderingContext2D, c: ShareContent): Layout {
   const inner = W - PAD * 2;
   // A long hadith shares its translation only: the Arabic would crowd it out
   const arabic = c.arabic && (c.kind !== 'Hadith' || c.arabic.length <= 420) ? c.arabic : '';
-  const fixed = 250 /* header */ + 120 /* divider */ + 150 /* reference */ + 170 /* footer */ + (c.note ? 50 : 0);
+  ctx.direction = 'ltr';
+  ctx.font = EN_FONT(26);
+  const note = c.note ? wrap(ctx, c.note, inner) : [];
+  const noteH = note.length ? note.length * 38 + 12 : 0;
+  const fixed = 250 /* header */ + 120 /* divider */ + 150 /* reference */ + 170 /* footer */ + noteH;
   let arPx = 66, enPx = 40;
   for (;;) {
     ctx.font = AR_FONT(arPx);
@@ -159,13 +166,10 @@ function layout(ctx: CanvasRenderingContext2D, c: ShareContent): Layout {
     const en = wrap(ctx, c.translation, inner);
     const arLh = arPx * 1.95, enLh = enPx * 1.5;
     const h = fixed + ar.length * arLh + en.length * enLh;
-    if (h <= MAX_H) return { h: Math.max(MIN_H, Math.ceil(h)), ar, en, arPx, enPx, arLh, enLh, clipped: false };
-    if (enPx > 28) { arPx = Math.max(44, arPx - 4); enPx -= 2; continue; }
-    // Still too long at the smallest size: cut the translation and close with an ellipsis
-    const room = Math.floor((MAX_H - fixed - ar.length * arLh) / enLh);
-    const cut = en.slice(0, Math.max(3, room));
-    cut[cut.length - 1] = cut[cut.length - 1].replace(/[\s,.;:]*\S*$/, '') + ' …';
-    return { h: MAX_H, ar, en: cut, arPx, enPx, arLh, enLh, clipped: true };
+    if (h > LIMIT_H && enPx <= 28) throw new TooLongForImage();
+    if (h <= MAX_H || enPx <= 28) return { h: Math.max(MIN_H, Math.ceil(h)), ar, en, arPx, enPx, arLh, enLh, note, noteH };
+    arPx = Math.max(44, arPx - 4);
+    enPx -= 2;
   }
 }
 
@@ -188,7 +192,7 @@ export async function renderShareCard(c: ShareContent, theme: ShareTheme): Promi
 
   // Body, centred vertically in the space between header and reference
   const bodyH = L.ar.length * L.arLh + (L.ar.length ? 120 : 0) + L.en.length * L.enLh;
-  const top = 250, bottom = L.h - 170 - 150 - (c.note ? 50 : 0);
+  const top = 250, bottom = L.h - 170 - 150 - L.noteH;
   let y = top + Math.max(0, (bottom - top - bodyH) / 2);
 
   if (L.ar.length) {
@@ -208,10 +212,8 @@ export async function renderShareCard(c: ShareContent, theme: ShareTheme): Promi
 
   // Narrator and reference
   let ry = L.h - 170 - 60;
-  if (c.note) {
-    ctx.fillStyle = p.soft; ctx.font = EN_FONT(28);
-    ctx.fillText(c.note, W / 2, ry - 50);
-  }
+  ctx.fillStyle = p.soft; ctx.font = EN_FONT(26);
+  L.note.forEach((line, i) => ctx.fillText(line, W / 2, ry - 50 - (L.note.length - 1 - i) * 38));
   ctx.fillStyle = p.accent; ctx.font = EN_FONT(36, 600);
   ctx.fillText(c.reference, W / 2, ry);
 

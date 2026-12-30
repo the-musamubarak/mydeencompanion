@@ -4,7 +4,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
-  SHARE_THEMES, downloadCardImage, renderShareCard, shareCardImage, shareText,
+  SHARE_THEMES, TooLongForImage, downloadCardImage, renderShareCard, shareCardImage, shareText,
   type ShareContent, type ShareResult, type ShareTheme,
 } from '@/services/shareImage';
 
@@ -31,6 +31,7 @@ export function ShareSheetHost() {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<ShareTheme>(() => (localStorage.getItem(THEME_KEY) as ShareTheme) || 'violet');
   const [preview, setPreview] = useState<string | null>(null);
+  const [tooLong, setTooLong] = useState(false);
   const [busy, setBusy] = useState<null | 'image' | 'text' | 'save'>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
 
@@ -50,7 +51,7 @@ export function ShareSheetHost() {
         canvas.current = cv;
         setPreview(cv.toDataURL('image/png'));
       })
-      .catch(() => live && setPreview(''));
+      .catch((e) => { if (live) { setTooLong(e instanceof TooLongForImage); setPreview(''); } });
     return () => { live = false; };
   }, [content, theme, open]);
 
@@ -85,7 +86,7 @@ export function ShareSheetHost() {
       <SheetContent side="bottom" className="max-h-[94vh] overflow-y-auto rounded-t-[2rem] border-0 bg-background px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3">
         <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted-foreground/30" aria-hidden="true" />
         <SheetHeader className="mb-3 text-left">
-          <SheetTitle className="font-sans text-[1.35rem] font-semibold text-violet-deep">Share {content?.reference}</SheetTitle>
+          <SheetTitle className="font-sans text-[1.35rem] font-semibold text-violet-deep">Share {content?.reference.startsWith('Source:') ? 'hadith' : content?.reference}</SheetTitle>
           <SheetDescription className="text-[0.85rem]">Share it as an image, or as text.</SheetDescription>
         </SheetHeader>
 
@@ -93,7 +94,7 @@ export function ShareSheetHost() {
           {preview ? (
             <img src={preview} alt={`Share image for ${content?.reference}`} className="max-h-[46vh] w-auto max-w-full rounded-[1.25rem] shadow-[0_18px_34px_-18px_rgba(36,15,79,.55)]" />
           ) : preview === '' ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">The image couldn't be drawn. You can still share the text.</p>
+            <p className="p-6 text-center text-sm text-muted-foreground">{tooLong ? 'This is too long for an image. Share or copy the text instead.' : 'The image couldn\'t be drawn. You can still share the text.'}</p>
           ) : (
             <Loader2 className="h-7 w-7 animate-spin text-primary" aria-label="Drawing the image" />
           )}

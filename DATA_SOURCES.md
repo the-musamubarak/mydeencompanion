@@ -5,7 +5,9 @@ What the app ships, where it comes from, and what is still open. This is a recor
 | Item | Source | Licence | Status |
 |---|---|---|---|
 | Arabic text | Tanzil Uthmani text (via a copy in `nafiskabbo/quran-dataset`) | CC BY 3.0; verbatim only, credit with link to tanzil.net | OK with a check owed (see below). Credited in About |
-| English translation | Marmaduke Pickthall, 1930 (`fawazahmed0/quran-api`, source tanzil.net) | Public domain | OK. Credited in About |
+| English translation (Pickthall) | Marmaduke Pickthall, 1930 (`fawazahmed0/quran-api`, source tanzil.net) | Public domain | OK. Credited in About |
+| Translations in English (Saheeh International), Hausa, Yoruba, Fulani and French (`public/translations`) | QuranEnc.com, built by `scripts/build-islamhouse.py` | Free to republish if the text is unchanged, QuranEnc.com and the version are named, and the copy is kept up to date | OK, and confirmed by email from IslamHouse (December 2026): text exactly as published, name, version and "Source: QuranEnc.com" beside the text, free for every user, latest version before each release. The home-screen widget uses Pickthall, because it has no room for that line. The download's repeated ayah numbers are left out of the Saheeh text, which matches QuranEnc's live API |
+| Explained hadith (`public/hadeethenc`) | HadeethEnc.com, built by the same script | Same terms, with the grade and source shown beside the hadith | OK, confirmed in the same email: "Source: HadeethEnc.com" beside the text, and explanations shown in full |
 | Tajweed colours | `@quran.ws/tajwid-annotations` (Quranpedia), transferred onto the Tanzil text | CC BY 4.0 | OK. Credited in About |
 | Word timings (follow-along highlight) | `cpfair/quran-align`, release 2016-11-24, built by `scripts/build-word-timings.mjs` into `public/timings` | CC BY 4.0 (Collin Fair). Credited in About and `public/timings/ATTRIBUTION.txt` | OK. The published Sudais file is corrupt (contains a crash log), so Sudais keeps the estimate |
 | Hadith by topic (public/hadith) | `fawazahmed0/hadith-api` editions eng/ara for Bukhari, Muslim, Nawawi, Qudsi, built by `scripts/build-hadith.mjs` | Compilation: Unlicense. English translations: owned by their translators and publishers | CHECK before commercial release. Muslim numbers in the source do not match the standard numbering, so Muslim is cited by book only |
@@ -30,9 +32,8 @@ and the translation is Pickthall.
 
 1. **Check the Tanzil copy.** It could not be compared with tanzil.net from the build environment. Diff `scripts/source/tanzil-uthmani.json`
    against the official download before release. Tanzil's licence requires the text to stay unmodified.
-2. **Pickthall is old English** ("Lo!", "maketh"). It is the safest licence, but some readers will find it hard. A modern
-   translation can be added by dropping a `{ "1:1": "...", ... }` file in `scripts/source/` and pointing `EN` at it, as long as you hold
-   the right to ship it. Saheeh International, for example, needs written permission from its rights holder.
+2. **Keep the QuranEnc and HadeethEnc texts current.** Their terms ask for the latest version. Run `scripts/build-islamhouse.py`
+   before each release. Saheeh International and the other modern translations ship under QuranEnc's published terms.
 3. **Hadith, azkar, tasbeeh and dua text** (`src/data/hadithData.ts`, `azkarData.ts` and similar) has not been reviewed for
    source or licence. Translations there should be traced to a publisher or replaced.
 4. **Everyayah audio.** Check the site's terms before a public release.

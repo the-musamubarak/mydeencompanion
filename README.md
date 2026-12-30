@@ -17,20 +17,33 @@ Free, with no ads and no account.
 
 ## Screenshots
 
-| Follow each word | Today | Prayer times | Hadith by topic |
+| Follow each word | Quran in your language | Hadith in five languages | Explained hadith |
 |:---:|:---:|:---:|:---:|
-| <img src="design/play-store/phone-screenshots/01-follow-every-word-as-its-recited.png" alt="Quran reader highlighting the word being recited" width="200"> | <img src="design/play-store/phone-screenshots/02-your-day-built-around-the-prayers.png" alt="Today screen with the next prayer" width="200"> | <img src="design/play-store/phone-screenshots/04-prayer-times-and-adhan-wherever-you-are.png" alt="Prayer times screen" width="200"> | <img src="design/play-store/phone-screenshots/06-authentic-hadith-by-topic.png" alt="Hadith arranged by topic" width="200"> |
+| <img src="design/play-store/phone-screenshots/01-follow-every-word-as-its-recited.png" alt="Quran reader highlighting the word being recited" width="200"> | <img src="design/play-store/phone-screenshots/02-read-the-quran-in-your-language.png" alt="Al-Fatihah with the Hausa translation and its source" width="200"> | <img src="design/play-store/phone-screenshots/03-explained-hadith-in-five-languages.png" alt="Hadith page with a tile for each language" width="200"> | <img src="design/play-store/phone-screenshots/04-understand-the-hadith-you-read.png" alt="A hadith in Hausa with its grade, source and explanation" width="200"> |
+
+| Word meanings | Home | Prayer times | Qibla |
+|:---:|:---:|:---:|:---:|
+| <img src="design/play-store/phone-screenshots/05-tap-any-word-for-its-meaning.png" alt="Popup with the meaning and root of an Arabic word" width="200"> | <img src="design/play-store/phone-screenshots/06-your-day-built-around-the-prayers.png" alt="Home screen with the next prayer" width="200"> | <img src="design/play-store/phone-screenshots/07-prayer-times-and-adhan-wherever-you-are.png" alt="Prayer times for Abuja" width="200"> | <img src="design/play-store/phone-screenshots/08-find-the-qibla-anywhere.png" alt="Qibla compass facing the Kaaba" width="200"> |
 
 **Tap any word** for its meaning, grammar, root, tajweed rules and sound:
 
 <img src="design/word-popup/word-popup.png" alt="The word popup: meaning, pronunciation, word family and letter guide" width="100%">
+
+## What's new in 4.8
+
+- Quran translations in English, Hausa, Yoruba, Fulani and French, with the translators' notes
+- Hadith with their grade and explanation in the same five languages, one tap away on the new Hadith tab
+- "Today" is now "Home" in the bottom bar
+- Shared images show the full text and its source
+- Fixes: letters no longer go missing while searching hadith on slow phones, and hadith topic names fit on small screens
 
 ## Features
 
 **Quran**
 - Word-by-word highlighting in time with the reciter. Exact timings for six of the seven reciters; Al-Sudais uses an estimate
 - Tap a word for its meaning, grammar, root, tajweed and sound
-- Tajweed colours, transliteration and English translation
+- Tajweed colours and transliteration
+- Translations in English, Hausa, Yoruba, Fulani and French, with the translators' notes, all offline
 - Verse cards or a mushaf page, browsing by surah or juz, and offline downloads
 - Bookmark collections and favourite ayahs
 
@@ -41,6 +54,7 @@ Free, with no ads and no account.
 
 **Remembrance**
 - Hadith by topic, An-Nawawi's Forty and the Forty Hadith Qudsi
+- Over 2,300 hadith with their grade and explanation, in the same five languages (fewer in some)
 - Duas from Hisn al-Muslim, morning and evening azkar, and a tasbeeh
 
 **Habits**
@@ -88,6 +102,14 @@ npm test
 npm run lint
 ```
 
+## Update the translations and explained hadith
+
+```bash
+python scripts/build-islamhouse.py
+```
+
+This downloads the latest versions from QuranEnc.com and HadeethEnc.com. Run it before every release: their permission asks for the latest version, unchanged, with the source shown beside the text.
+
 ## Project layout
 
 | Folder | Contents |
@@ -107,12 +129,13 @@ Your name, bookmarks and reading history stay on your phone. If you allow locati
 ## Sources and credits
 
 - Arabic text: [Tanzil Project](https://tanzil.net), CC BY 3.0
-- English translation: Marmaduke Pickthall (1930), public domain
+- Translations: [QuranEnc.com](https://quranenc.com), unchanged, with version numbers shown in the app. Also Marmaduke Pickthall (1930), public domain
+- Explained hadith: [HadeethEnc.com](https://hadeethenc.com)
 - Tajweed annotations: Quranpedia, CC BY 4.0
 - Word timings: [quran-align](https://github.com/cpfair/quran-align) by Collin Fair, CC BY 4.0
 - Word meanings and word recordings: [Quran.com](https://quran.com)
 - Grammar and roots: [Quranic Arabic Corpus](https://corpus.quran.com) by Kais Dukes, GPL, through [quran-morphology](https://github.com/mustafa0x/quran-morphology)
-- Hadith: [hadith-api](https://github.com/fawazahmed0/hadith-api)
+- Hadith by topic: [hadith-api](https://github.com/fawazahmed0/hadith-api)
 - Duas: Hisn al-Muslim by Sa'id bin Ali al-Qahtani
 
 Some permissions are still being confirmed. [DATA_SOURCES.md](DATA_SOURCES.md) lists every source, its licence and what is open. Third-party content keeps its own terms, so check them before reusing it.

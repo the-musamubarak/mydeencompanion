@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { DuasIcon, TodayIcon, YouIcon, type AppIconProps } from '@/components/icons/AppIcons';
+import { DuasIcon, HadithNavIcon, HomeIcon, YouIcon, type AppIconProps } from '@/components/icons/AppIcons';
 import { QuranIcon } from '@/components/icons/IslamicIcons';
 import { cn } from '@/lib/utils';
 
@@ -11,9 +11,10 @@ interface BottomNavProps {
 type NavIcon = React.ComponentType<AppIconProps>;
 
 const navItems: { to: string; icon: NavIcon; label: string; also?: string[] }[] = [
-  { to: '/', icon: TodayIcon, label: 'Today', also: ['/prayer-times', '/qibla', '/calendar', '/explore'] },
+  { to: '/', icon: HomeIcon, label: 'Home', also: ['/prayer-times', '/qibla', '/calendar', '/explore'] },
   { to: '/quran', icon: QuranIcon, label: 'Quran', also: ['/juz'] },
-  { to: '/duas', icon: DuasIcon, label: 'Duas', also: ['/azkar', '/hadith', '/tasbeeh'] },
+  { to: '/hadith', icon: HadithNavIcon, label: 'Hadith' },
+  { to: '/duas', icon: DuasIcon, label: 'Duas', also: ['/azkar', '/tasbeeh'] },
   { to: '/my-deen', icon: YouIcon, label: 'You', also: ['/favorites', '/bookmarks', '/wraps', '/settings', '/about'] },
 ];
 
@@ -28,7 +29,7 @@ export function BottomNav(_: BottomNavProps) {
       className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card/95 backdrop-blur-lg safe-area-pb"
       aria-label="Primary navigation"
     >
-      <div className="mx-auto grid h-[4.25rem] max-w-lg grid-cols-4 px-2">
+      <div className="mx-auto grid h-[4.25rem] max-w-lg grid-cols-5 px-1">
         {navItems.map(({ to, icon: Icon, label, also }) => (
           <NavLink
             key={to}

@@ -31,6 +31,9 @@ import { WordSheet, type StudyTarget } from '@/components/reader/WordSheet';
 import type { RootPlace } from '@/services/wordStudy';
 import { fetchSurahSegments, type VerseSegments } from '@/services/quranSegmentsService';
 
+import { TranslationPicker } from '@/components/TranslationPicker';
+import { getTranslation, loadTranslation, translationCredit, withoutMarks, type VerseTranslation } from '@/services/translations';
+
 interface SurahReaderProps {
   settings: UserSettings;
   onUpdateSettings: (settings: UserSettings) => void;
@@ -55,6 +58,18 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
     (id: string) => onUpdateSettingsRef.current({ ...settingsRef.current, selectedReciter: id }),
     []
   );
+  // The chosen translation. What is on screen is always labelled with the translation it really came from.
+  const wantedTranslation = getTranslation(settings.translationId).id;
+  const [translated, setTranslated] = useState<{ surah: number; id: string; verses: VerseTranslation[] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadTranslation(wantedTranslation, surahNumber)
+      .then((v) => live && setTranslated({ surah: surahNumber, id: wantedTranslation, verses: v }))
+      .catch(() => live && toast({ title: 'The translation didn’t load', description: 'Close the surah and open it again.', variant: 'destructive' }));
+    return () => { live = false; };
+  }, [wantedTranslation, surahNumber]);
+  const translation = translated?.surah === surahNumber ? translated : null;
+  const translationInfo = getTranslation(translation?.id ?? wantedTranslation);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [wordSegments, setWordSegments] = useState<VerseSegments>({});
@@ -358,24 +373,28 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
 
   // Copy verse
   const copyVerse = useCallback((verse: QuranVerse) => {
-    const text = `${verse.text}\n\n${verse.translation}\n\n— ${surahMeta?.name} ${surahNumber}:${verse.id}`;
+    const meaning = withoutMarks(translation?.verses[verse.id - 1]?.text ?? '');
+    const text = [verse.text, meaning, `— ${surahMeta?.name} ${surahNumber}:${verse.id}${meaning ? `\n${translationCredit(translationInfo)}` : ''}`].filter(Boolean).join('\n\n');
     navigator.clipboard
       ?.writeText(text)
       .then(() => toast({ title: "Copied", description: "Verse copied to clipboard" }))
       .catch(() => toast({ title: "Couldn't copy", description: "Copying isn't available on this device." }));
-  }, [surahMeta, surahNumber]);
+  }, [surahMeta, surahNumber, translation, translationInfo]);
 
   // Share a verse: image or text, from the app-wide share sheet
   const shareVerse = useCallback((verse: QuranVerse) => {
     const reference = `${surahMeta?.name ?? 'Surah'} ${surahNumber}:${verse.id}`;
+    const meaning = withoutMarks(translation?.verses[verse.id - 1]?.text ?? '');
+    const source = meaning ? translationCredit(translationInfo) : undefined;
     openShare({
       kind: 'Quran',
       arabic: verse.text,
-      translation: verse.translation,
+      translation: meaning,
       reference,
-      text: `${verse.text}\n\n${verse.translation}\n\n— ${reference}`,
+      note: source,
+      text: [verse.text, meaning, `— ${reference}${source ? `\n${source}` : ''}`].filter(Boolean).join('\n\n'),
     });
-  }, [surahMeta, surahNumber]);
+  }, [surahMeta, surahNumber, translation, translationInfo]);
 
 
   const bookmarkedIds = useMemo(
@@ -545,7 +564,7 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
     const next = { arabic: showArabic, translit: showTranslit, translation: showTranslation };
     next[key] = !next[key];
     if (!next.arabic && !next.translit && !next.translation) {
-      toast({ title: 'Keep one on', description: 'Show at least one of Arabic, transliteration or English.' });
+      toast({ title: 'Keep one on', description: 'Show at least one of Arabic, transliteration or the translation.' });
       return;
     }
     update({ showArabic: next.arabic, showTransliteration: next.translit, showTranslation: next.translation });
@@ -843,6 +862,11 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
           )}
         </div>
 
+        {readerMode === 'verses' && <TranslationPicker value={wantedTranslation} onChange={(id) => update({ translationId: id, showTranslation: true })} />}
+        {readerMode === 'verses' && showTranslation && translation && (
+          <p className="px-1 text-xs leading-relaxed text-muted-foreground">{translationCredit(translationInfo)}</p>
+        )}
+
         {downloadProgress?.status === 'downloading' && (
           <div>
             <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
@@ -863,6 +887,7 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
           arabic={showArabic}
           translit={showTranslit}
           translation={showTranslation}
+          translationLabel={translationInfo.language}
           colors={showTajweed}
           colorsOnly={readerMode === 'mushaf'}
           onToggleLayer={toggleLayer}
@@ -925,6 +950,8 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
                 showArabic={showArabic}
                 showTranslit={showTranslit}
                 showTranslation={showTranslation}
+                translation={translation?.verses[verse.id - 1]}
+                translationLang={translationInfo.lang}
                 colors={showTajweed}
                 extras={surahExtras?.[verse.id]}
                 follow={followWords}
@@ -947,6 +974,9 @@ export function SurahReader({ settings, onUpdateSettings }: SurahReaderProps) {
               />
             );
           })}
+          {showTranslation && translation && (
+            <p className="px-2 pb-2 pt-5 text-center text-xs leading-relaxed text-muted-foreground">{translationCredit(translationInfo)}</p>
+          )}
         </div>
       )}
 

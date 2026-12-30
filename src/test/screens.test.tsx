@@ -50,9 +50,9 @@ describe('screens render without crashing', () => {
     expect(html).toContain('Al-Fatihah');
   });
 
-  it('bottom nav has the four tabs in order', () => {
+  it('bottom nav has the five tabs in order', () => {
     const html = render(<BottomNav darkMode={false} onToggleDarkMode={() => {}} />);
-    const order = ['Today', 'Quran', 'Duas', 'You'].map((l) => html.indexOf(`>${l}<`));
+    const order = ['Home', 'Quran', 'Hadith', 'Duas', 'You'].map((l) => html.indexOf(`>${l}<`));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
